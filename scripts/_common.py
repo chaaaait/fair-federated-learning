@@ -50,6 +50,10 @@ def label_of(run: dict) -> str:
         label += f"-L{float(run['qffl_L_scale']):g}"
     if "rounds" in run:
         label += f"-R{int(run['rounds'])}"
+    if "local_steps" in run:
+        label += f"-S{int(run['local_steps'])}"
+    if "sample_rate" in run:
+        label += f"-q{float(run['sample_rate']):g}"
     if run.get("clip_only"):
         label += "-clip"
     if "clip_norm" in run:

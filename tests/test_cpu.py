@@ -152,6 +152,8 @@ def test_run_ids_and_auto_lambda():
     assert lo({"method": "fedavg", "rounds": 200}) == "fedavg-R200"
     assert lo({"method": "fedavg", "clip_only": True}) == "fedavg-clip"
     assert lo({"method": "fedper", "clip_norm": 8}) == "fedper-C8"
+    assert lo({"method": "fedper", "rounds": 800, "local_steps": 1}) == "fedper-R800-S1"
+    assert lo({"method": "local", "sample_rate": 0.3}) == "local-q0.3"
     assert lo({"method": "local", "lr_local": 0.025}) == "local-lr0.025"
     assert lo({"method": "perfedavg", "perfedavg_meta_steps": 20}) == "perfedavg-ms20"
     assert lo({"method": "ifca", "ifca_k": 2}) == "ifca-k2"

@@ -41,7 +41,7 @@ METRICS = ["mean", "worst10", "std", "var", "jain", "min", "gain_mean", "gain_wo
            "time_total_s", "peak_gpu_MB", "dp_gap", "eo_gap", "dp_gap_mean", "eo_gap_mean",
            "eps_spent", "sigma", "val_final"]
 # variant parts that change the training protocol itself; gains are then measured against DP-FedAvg run the same way
-PROTOCOL_PARTS = ("R", "clip", "C", "lr")
+PROTOCOL_PARTS = ("R", "S", "q", "clip", "C", "lr")
 
 
 def eps_value(e):
@@ -69,6 +69,10 @@ def variant_of(cfg: dict) -> str:
     parts = []
     if int(cfg["rounds"]) != int(d["rounds"]):
         parts.append(f"R{int(cfg['rounds'])}")
+    if int(cfg["local_steps"]) != int(d["local_steps"]):
+        parts.append(f"S{int(cfg['local_steps'])}")
+    if float(cfg["sample_rate"]) != float(d["sample_rate"]):
+        parts.append(f"q{float(cfg['sample_rate']):g}")
     if cfg.get("clip_only"):
         parts.append("clip")
     if float(cfg["clip_norm"]) != float(d["clip_norm"]):
