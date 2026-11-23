@@ -10,7 +10,7 @@ import torch
 from .data import build_federated_data
 from .dp import GradEngine, calibrate_sigma, epsilon_from
 from .methods import METHODS, Ctx, query_schedule
-from .metrics import fairness_summary, group_gaps, logits_of, loss_threshold_mia
+from .metrics import accuracy, fairness_summary, group_gaps, logits_of, loss_threshold_mia
 from .models import build_model, get_flat, num_params, set_flat
 from .utils import eps_tag, resolve_device, set_seed, versions
 
@@ -21,7 +21,7 @@ def _nanmean(xs):
 
 
 def evaluate_view(ctx: Ctx, view: dict, rng: np.random.Generator, with_mia: bool) -> dict:
-    accs, mias, preds = [], [], []
+    accs, vals, mias, preds = [], [], [], []
     loaded = None
     for i, c in enumerate(ctx.clients):
         vec = view["vecs"][i]
@@ -30,11 +30,13 @@ def evaluate_view(ctx: Ctx, view: dict, rng: np.random.Generator, with_mia: bool
             loaded = vec
         yhat = logits_of(ctx.model, c.x_te, ctx.data.prep).argmax(1)
         accs.append(float((yhat == c.y_te).float().mean().item()))
+        vals.append(float(accuracy(ctx.model, c.x_va, c.y_va, ctx.data.prep)))  # model selection only
         if with_mia:
             mias.append(loss_threshold_mia(ctx.model, c, ctx.data.prep, rng))
         if c.s_te is not None:
             preds.append((yhat.cpu().numpy(), c.y_te.cpu().numpy(), c.s_te.cpu().numpy()))
-    out = {"acc_test": accs, "summary": fairness_summary(accs), "comm": view["comm"]}
+    out = {"acc_test": accs, "summary": fairness_summary(accs), "comm": view["comm"],
+           "acc_val": vals, "summary_val": fairness_summary(vals)}
     if mias:
         out["mia"] = {
             "auc_mean": _nanmean([m["auc"] for m in mias]),

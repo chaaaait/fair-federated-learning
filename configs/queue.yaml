@@ -307,6 +307,24 @@ blocks:
       - {method: fedavg, rounds: 160, local_steps: 5, eval_every: 40}
       - {method: fedper, rounds: 160, local_steps: 5, eval_every: 40}
 
+  - name: Q38            # WP1: seed-0 reruns of earlier candidates, now recording every view's own validation accuracy
+    dataset: cifar10     # (fine-tuning and Per-FedAvg deploy models the training curve does not track); tag = own run ID
+    eps: [eps0]
+    seeds: [0]
+    runs:
+      - {method: fedavg, tag: val}
+      - {method: fedavg, lr_local: 0.1, tag: val}
+      - {method: fedavg, lr_local: 0.2, tag: val}
+      - {method: fedavg, rounds: 160, local_steps: 5, eval_every: 40, tag: val}
+      - {method: fedavg, rounds: 160, local_steps: 5, eval_every: 40, lr_local: 0.1, tag: val}
+      - {method: fedavg, rounds: 160, local_steps: 5, eval_every: 40, lr_local: 0.2, tag: val}
+      - {method: fedavg, rounds: 800, local_steps: 1, eval_every: 100, tag: val}
+      - {method: fedavg, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.1, tag: val}
+      - {method: fedavg, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.2, tag: val}
+      - {method: fedavg, rounds: 800, local_steps: 1, eval_every: 100, ft_fraction: 0.25, tag: val}
+      - {method: perfedavg, tag: val}
+      - {method: perfedavg, perfedavg_meta_steps: 20, tag: val}
+
   # ---- Level 3, WP5: ACSIncome 2018 (Ding et al. 2021), one client per US state (51 natural silos) ------------------
   - name: Q35            # all mechanisms, 3 seeds
     dataset: acsincome

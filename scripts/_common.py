@@ -71,6 +71,8 @@ def label_of(run: dict) -> str:
     if "mrmtl_lambda" in run:
         lam = run["mrmtl_lambda"]
         label += f"-lam{lam}" if str(lam) == AUTO else f"-lam{float(lam):g}"
+    if run.get("tag"):
+        label += f"-{run['tag']}"
     return label
 
 

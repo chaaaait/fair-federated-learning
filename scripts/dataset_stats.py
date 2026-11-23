@@ -32,8 +32,11 @@ CLASS_COLORS = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300"
 SOURCES = {
     "cifar10": ("CIFAR-10", "Krizhevsky (2009), Univ. of Toronto", "No formal licence; free research use with citation",
                 "32x32 RGB images, 3,072 values"),
-    "adult": ("Adult (Census Income)", "UCI ML Repository, Becker \& Kohavi (1996)", "CC BY 4.0",
+    "adult": ("Adult (Census Income)", r"UCI ML Repository, Becker \& Kohavi (1996)", "CC BY 4.0",
               "14 attributes -> 5 numeric + one-hot categorical"),
+    "acsincome": ("ACSIncome 2018", "US Census ACS PUMS via folktables, Ding et al. (2021); OpenML 43136",
+                  "Public domain (US Census Bureau); OpenML copy CC0",
+                  "10 attributes -> 3 numeric + one-hot categorical (150 values)"),
     "synthetic": ("Synthetic images", "generated (tests only)", "n/a", "16x16 RGB"),
     "synthetic_tab": ("Synthetic tabular", "generated (tests only)", "n/a", "12 numeric"),
 }
@@ -68,7 +71,7 @@ def describe(name: str) -> dict:
     names = [c["name"] for c in m["clients"]]
     ax.set_xticklabels(names if not data.image else [str(i) for i in range(len(hist))],
                        rotation=45 if not data.image else 0, ha="right" if not data.image else "center", fontsize=6.5)
-    ax.set_xlabel("client" if data.image else "client (occupation)")
+    ax.set_xlabel("client" if data.image else ("client (state)" if name == "acsincome" else "client (occupation)"))
     ax.set_ylabel("examples")
     ax.spines[["top", "right"]].set_visible(False)
     ax.set_axisbelow(True)

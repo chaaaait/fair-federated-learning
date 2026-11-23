@@ -89,6 +89,8 @@ def variant_of(cfg: dict) -> str:
         parts.append(f"ft{float(cfg['ft_fraction']):g}")
     if cfg["method"] == "mrmtl":
         parts.append(f"lam{float(cfg['mrmtl_lambda']):g}")
+    if cfg.get("tag"):  # reruns with their own ID (e.g. "val": seed-0 reruns that record per-view validation)
+        parts.append(str(cfg["tag"]))
     return "-".join(parts)
 
 
@@ -152,6 +154,9 @@ def load_rows() -> tuple[pd.DataFrame, dict]:
                 # final validation accuracy of the model the method tracks while training (the global model for
                 # FedAvg, fine-tuning and Per-FedAvg runs); used only for model selection
                 "val_final": float(vals[-1]) if vals else np.nan,
+                # validation accuracy of the deployed model of this view (runs from 24 Nov 2026 on); selection only
+                "val_view": v.get("summary_val", {}).get("mean", np.nan),
+                "val_view_worst10": v.get("summary_val", {}).get("worst10", np.nan),
                 "mia_auc": mia.get("auc_mean"), "mia_acc": mia.get("acc_mean"), "mia_adv": mia.get("adv_mean"),
                 "comm_total_MB": v["comm"]["total_MB"], "comm_MB_per_round": v["comm"]["MB_per_round"],
                 "rounds_comm": v["comm"]["rounds"],
