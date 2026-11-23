@@ -383,6 +383,61 @@ def fig_private_rounds(eps0, dataset="cifar10"):
     save(fig, "private_rounds")
 
 
+def fig_sync(eps0, dataset="cifar10"):
+    """Accuracy against local steps per round S (same budget, same 800 private steps): DP at eps0 (solid), clipping
+    only (dashed) and no DP (dotted). Local-only training does not depend on S (horizontal lines)."""
+    pa, pt = RESULTS / "summary_aux.csv", RESULTS / "summary_table.csv"
+    if not (pa.exists() and pt.exists()):
+        return print("  skip sync (run aggregate.py)")
+    a, t = pd.read_csv(pa), pd.read_csv(pt)
+    a, t = a[(a.dataset == dataset) & (a.alpha == 0.3)], t[(t.dataset == dataset) & (t.alpha == 0.3)]
+    if not (a.variant.astype(str) == "R800-S1").any():
+        return print("  skip sync (no S = 1 runs yet)")
+    var = {1: "R800-S1", 5: "R160-S5"}
+
+    def get(view, S, regime, metric):
+        inf = regime != "dp"
+        sel = (lambda d: np.isinf(d.eps)) if inf else (lambda d: d.eps == eps0)
+        if S == 20 and regime != "clip":
+            g = t[(t.view == view) & sel(t)]
+        else:
+            v = ("clip" if S == 20 else var[S] + "-clip") if regime == "clip" else var[S]
+            g = a[(a.view == view) & (a.variant.astype(str) == v) & sel(a)]
+        return (float(g[f"{metric}_mean"].iloc[0]) * 100, float(g[f"{metric}_std"].fillna(0).iloc[0]) * 100)             if len(g) else (np.nan, np.nan)
+
+    regimes = [("dp", "-", f"DP ε = {eps0:g}"), ("clip", "--", "clipping only"), ("none", ":", "no DP")]
+    fig, axes = plt.subplots(1, 2, figsize=(DBL, 2.7))
+    xs = [1, 5, 20]
+    for ax, (metric, ylabel) in zip(axes, [("mean", "mean client accuracy (%)"), ("worst10", "worst-10% client accuracy (%)")]):
+        for view in ("fedavg", "finetune", "fedper"):
+            label, color, marker = STYLE[view]
+            for regime, ls, tag in regimes:
+                vals = [get(view, S, regime, metric) for S in xs]
+                ax.errorbar(xs, [v[0] for v in vals], yerr=[v[1] for v in vals], color=color, marker=marker,
+                            linestyle=ls, capsize=2, elinewidth=0.8, label=label if regime == "dp" else None)
+        for regime, ls, tag in regimes:
+            y = get("local", 20, regime, metric)[0]
+            if not np.isnan(y):
+                ax.axhline(y, color=STYLE["local"][1], linestyle=ls, linewidth=0.9)
+        ax.set_xscale("log")
+        ax.set_xticks(xs)
+        ax.set_xticklabels(["1\n(every step)", "5", "20\n(main)"])
+        ax.minorticks_off()
+        ax.set_xlabel("local steps per round S (rounds = 800 / S)")
+        ax.set_ylabel(ylabel)
+    axes[0].set_title("(a) average client")
+    axes[1].set_title("(b) worst 10% of clients")
+    from matplotlib.lines import Line2D
+
+    handles, labels = axes[0].get_legend_handles_labels()
+    handles.append(Line2D([], [], color=STYLE["local"][1], linewidth=0.9))
+    labels.append("Local only (does not depend on S)")
+    handles += [Line2D([], [], color=INK2, linestyle=ls, linewidth=0.9) for _, ls, _ in regimes]
+    labels += [tag for _, _, tag in regimes]
+    fig.legend(handles, labels, loc="outside upper center", ncol=4, frameon=False)
+    save(fig, "sync_frequency")
+
+
 def fig_gain_boxes(runs, eps0, dataset="cifar10", alpha=0.3):
     """Per-client personalisation gain at eps0, pooled over seeds (needs per-client accuracies)."""
     from aggregate import load_rows  # per-client arrays live in the run JSONs
@@ -598,6 +653,7 @@ def main():
     fig_cost_decomposition(args.eps0, args.dataset)
     fig_mrmtl_lambda(args.dataset)
     fig_private_rounds(args.eps0, args.dataset)
+    fig_sync(args.eps0, args.dataset)
     print("tables:")
     table_main(t, args.eps0)
     table_adult(t_all, args.eps0)
