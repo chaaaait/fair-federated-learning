@@ -307,6 +307,34 @@ blocks:
       - {method: fedavg, rounds: 160, local_steps: 5, eval_every: 40}
       - {method: fedper, rounds: 160, local_steps: 5, eval_every: 40}
 
+  # ---- Level 3, WP5: ACSIncome 2018 (Ding et al. 2021), one client per US state (51 natural silos) ------------------
+  - name: Q35            # all mechanisms, 3 seeds
+    dataset: acsincome
+    eps: [inf, 8, eps0, 0.5]
+    runs:
+      - {method: fedavg}
+      - {method: local}
+      - {method: fedper}
+      - {method: perfedavg}
+      - {method: ifca}
+
+  - name: Q36            # MR-MTL lambda grid (seed 0)
+    dataset: acsincome
+    eps: [inf, 8, eps0, 0.5]
+    seeds: [0]
+    runs:
+      - {method: mrmtl, mrmtl_lambda: 0.01}
+      - {method: mrmtl, mrmtl_lambda: 0.1}
+      - {method: mrmtl, mrmtl_lambda: 1}
+      - {method: mrmtl, mrmtl_lambda: 10}
+
+  - name: Q37            # MR-MTL at the lambda chosen on validation, seeds 1-2
+    dataset: acsincome
+    eps: [inf, 8, eps0, 0.5]
+    seeds: [1, 2]
+    runs:
+      - {method: mrmtl, mrmtl_lambda: auto}
+
   # ---- Level 3, WP4: LiRA membership-inference audit (scripts/lira.py) ---------------------------------------------
   # Each run trains every client on a random half of its train+test records (shadow_seed); every run is once the
   # target and the others its shadows. 16 shadows without DP, 8 at eps = 8 and 2.

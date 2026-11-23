@@ -14,7 +14,7 @@ from .utils import parse_eps
 
 DEFAULTS = {
     # data
-    "dataset": "cifar10",            # cifar10 | adult | synthetic | synthetic_tab
+    "dataset": "cifar10",            # cifar10 | adult | acsincome | synthetic | synthetic_tab
     "data_dir": "data",
     "num_clients": 20,               # image datasets (Adult uses one client per occupation)
     "dirichlet_alpha": 0.3,          # label skew; smaller = more heterogeneous
@@ -63,6 +63,7 @@ DEFAULTS = {
 
 DATASET_OVERRIDES = {
     "adult": {"model": "mlp", "rounds": 30, "local_steps": 10, "lr_local": 0.1},
+    "acsincome": {"model": "mlp", "rounds": 30, "local_steps": 10, "lr_local": 0.1, "max_physical_batch": 2048},
     "synthetic_tab": {"model": "mlp", "rounds": 5, "local_steps": 4, "lr_local": 0.1},
     "synthetic": {"rounds": 3, "local_steps": 3, "num_clients": 4, "min_client_size": 40,
                   "sample_rate": 0.2, "eval_every": 1},
@@ -87,7 +88,7 @@ def make_config(overrides: dict | None = None, base_yaml: str | Path | None = No
     cfg.update(overrides)
     cfg["epsilon"] = parse_eps(cfg.get("epsilon"))
     if cfg["model"] == "auto":
-        cfg["model"] = "mlp" if cfg["dataset"] in ("adult", "synthetic_tab") else "cnn"
+        cfg["model"] = "mlp" if cfg["dataset"] in ("adult", "synthetic_tab", "acsincome") else "cnn"
     return cfg
 
 

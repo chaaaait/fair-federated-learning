@@ -11,3 +11,4 @@ pandas
 scikit-learn
 matplotlib
 pyyaml
+pyarrow>=14      # reads the ACSIncome parquet file

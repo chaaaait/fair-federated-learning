@@ -165,6 +165,36 @@ def adult_arrays(df):
     return x, y, s, groups
 
 
+ACS_POB_BUCKETS = [(0, 100), (100, 200), (200, 300), (300, 400), (400, 500), (500, 10_000)]  # US, Europe, Asia,
+#                                                                              Americas, Africa, Oceania/other
+
+
+def acs_arrays(data_dir, max_rows=None, seed=0):
+    """ACSIncome 2018 (Ding et al. 2021; OpenML 43136, CC0): predict personal income > US$50,000.
+    Clients = US states (ST). Numeric: age, hours worked, education level (standardised). One-hot: class of worker,
+    marital status, relationship, race, sex, occupation major group (OCCP // 100) and region of birth (POBP).
+    Sensitive attribute (as for Adult): 1 = male."""
+    import pandas as pd
+
+    df = pd.read_parquet(Path(data_dir) / "acs" / "acsincome_2018.parquet")
+    if max_rows:
+        df = df.sample(n=min(int(max_rows), len(df)), random_state=seed)
+    xn = df[["AGEP", "WKHP", "SCHL"]].astype(float)
+    xn = (xn - xn.mean()) / xn.std()
+    pob = np.zeros(len(df), dtype=int)
+    for b, (lo, hi) in enumerate(ACS_POB_BUCKETS):
+        pob[(df["POBP"] >= lo).to_numpy() & (df["POBP"] < hi).to_numpy()] = b
+    cats = pd.DataFrame({"COW": df["COW"].astype(int), "MAR": df["MAR"].astype(int), "RELP": df["RELP"].astype(int),
+                         "RAC1P": df["RAC1P"].astype(int), "SEX": df["SEX"].astype(int),
+                         "OCC": (df["OCCP"] // 100).astype(int), "POB": pob}, index=df.index).astype(str)
+    xc = pd.get_dummies(cats, dtype=float)
+    x = np.concatenate([xn.to_numpy(), xc.to_numpy()], axis=1).astype(np.float32)
+    y = (df["PINCP"] > 50_000).to_numpy().astype(np.int64)
+    s = (df["SEX"] == 1).to_numpy().astype(np.int64)
+    groups = np.array([f"ST{int(v):02d}" for v in df["ST"]])
+    return x, y, s, groups
+
+
 def synthetic_images(n: int, num_classes: int = 10, size: int = 16, seed: int = 0):
     rng = np.random.default_rng(seed)
     protos = rng.normal(0.0, 1.0, (num_classes, 3, size, size))
@@ -204,12 +234,14 @@ def build_federated_data(cfg: dict, device: torch.device) -> FederatedData:
                                     cfg["min_client_size"], cfg["partition_seed"])
         names = [f"client{k:02d}" for k in range(len(parts))]
         num_classes, image = 10, True
-    elif name in ("adult", "synthetic_tab"):
-        if name == "adult":
+    elif name in ("adult", "synthetic_tab", "acsincome"):
+        if name == "acsincome":
+            x, y, sens, groups = acs_arrays(cfg["data_dir"], cfg.get("max_examples"), cfg["partition_seed"])
+        elif name == "adult":
             x, y, sens, groups = adult_arrays(load_adult_frame(cfg["data_dir"]))
         else:
             x, y, sens, groups = synthetic_tabular(seed=cfg["partition_seed"])
-        min_rows = cfg["adult_min_rows"] if name == "adult" else 100
+        min_rows = cfg["adult_min_rows"] if name == "adult" else 100  # every ACS state has > 3,000 rows
         names = [g for g, c in Counter(groups.tolist()).most_common() if c >= min_rows]
         parts = [rng.permutation(np.flatnonzero(groups == g)) for g in names]
         num_classes, image = 2, False

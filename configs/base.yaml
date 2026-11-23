@@ -35,3 +35,9 @@ dataset_overrides:
     rounds: 30
     local_steps: 10
     lr_local: 0.1
+  acsincome:
+    model: mlp
+    rounds: 30
+    local_steps: 10
+    lr_local: 0.1
+    max_physical_batch: 2048   # small MLP: larger chunks only speed up per-example gradients
