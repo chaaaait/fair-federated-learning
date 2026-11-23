@@ -49,7 +49,8 @@ DEFAULTS = {
     "clip_norm": 1.0,
     "loss_noise_ratio": 30.0,        # noise multiplier of private loss reports = ratio x sigma
     "loss_clip": 3.0,                # per-record loss clip for private loss reports
-    "clip_only": False,              # control (eps = inf): clip and Poisson-sample as in DP-SGD, add no noise
+    "clip_only": False,
+    "shadow_seed": None,             # LiRA audit: train each client on a random half of its train+test records              # control (eps = inf): clip and Poisson-sample as in DP-SGD, add no noise
     "grad_backend": "opacus",        # opacus | functorch
     "max_physical_batch": 128,       # per-example gradients are computed in chunks of this size
     # evaluation

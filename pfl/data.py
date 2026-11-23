@@ -46,6 +46,9 @@ class Client:
     s_tr: torch.Tensor | None = None
     s_va: torch.Tensor | None = None
     s_te: torch.Tensor | None = None
+    x_pool: torch.Tensor | None = None   # LiRA runs: train + test records in a fixed order (same in every shadow run)
+    y_pool: torch.Tensor | None = None
+    in_mask: torch.Tensor | None = None  # which pool records this run trained on
 
     @property
     def n_tr(self) -> int:
@@ -218,7 +221,13 @@ def build_federated_data(cfg: dict, device: torch.device) -> FederatedData:
     st = torch.from_numpy(sens) if sens is not None else None
     clients, meta_clients = [], []
     for k, idx in enumerate(parts):
-        tr, va, te = (torch.from_numpy(a) for a in split_three(idx, fracs))
+        tr, va, te = split_three(idx, fracs)
+        pool = mask = None
+        if cfg.get("shadow_seed") is not None:  # LiRA: each record of train+test joins training with probability 1/2
+            pool = np.concatenate([tr, te])
+            mask = np.random.default_rng([int(cfg["shadow_seed"]), k]).random(len(pool)) < 0.5
+            tr, te = pool[mask], pool[~mask]
+        tr, va, te = (torch.from_numpy(a) for a in (tr, va, te))
         c = Client(
             cid=k, name=names[k],
             x_tr=xt[tr].to(device), y_tr=yt[tr].to(device),
@@ -227,6 +236,9 @@ def build_federated_data(cfg: dict, device: torch.device) -> FederatedData:
         )
         if st is not None:
             c.s_tr, c.s_va, c.s_te = st[tr].to(device), st[va].to(device), st[te].to(device)
+        if pool is not None:
+            pt = torch.from_numpy(pool)
+            c.x_pool, c.y_pool, c.in_mask = xt[pt].to(device), yt[pt].to(device), torch.from_numpy(mask)
         clients.append(c)
         hist = np.bincount(y[idx], minlength=num_classes).tolist()
         entry = {"name": names[k], "n": int(len(idx)), "n_train": int(len(tr)), "n_val": int(len(va)),

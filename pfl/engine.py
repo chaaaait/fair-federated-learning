@@ -55,8 +55,26 @@ def evaluate_view(ctx: Ctx, view: dict, rng: np.random.Generator, with_mia: bool
     return out
 
 
+@torch.no_grad()
+def lira_scores(ctx: Ctx, views: dict) -> dict:
+    """Per-record logit-scaled confidence phi = log p_y - log(1 - p_y) of every view's model on its client's pool
+    (Carlini et al. 2022), with the membership mask; saved next to the run JSON by the sweep."""
+    out = {}
+    for i, c in enumerate(ctx.clients):
+        out[f"in_{i}"] = c.in_mask.cpu().numpy()
+        for name, v in views.items():
+            set_flat(ctx.model, v["vecs"][i])
+            z = logits_of(ctx.model, c.x_pool, ctx.data.prep).float()
+            zy = z.gather(1, c.y_pool.view(-1, 1)).squeeze(1)
+            rest = z.scatter(1, c.y_pool.view(-1, 1), float("-inf")).logsumexp(1)
+            out[f"phi_{name}_{i}"] = (zy - rest).cpu().numpy().astype(np.float32)
+    return out
+
+
 def run_experiment(cfg: dict, log=print) -> dict:
     t0 = time.perf_counter()
+    if cfg.get("shadow_seed") is not None:  # LiRA shadow runs differ in initialisation and noise as well as membership
+        cfg = dict(cfg, seed=int(cfg["seed"]) + 1000 * int(cfg["shadow_seed"]))
     device = resolve_device(cfg["device"])
     if device.type == "cuda":
         torch.cuda.reset_peak_memory_stats(device)
@@ -123,6 +141,8 @@ def run_experiment(cfg: dict, log=print) -> dict:
         },
         "versions": versions(),
     }
+    if cfg.get("shadow_seed") is not None:
+        result["lira_arrays"] = lira_scores(ctx, views)
     for name, v in out_views.items():
         s = v["summary"]
         mia = v.get("mia", {}).get("auc_mean", float("nan"))

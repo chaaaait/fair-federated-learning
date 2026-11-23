@@ -134,6 +134,8 @@ class GradEngine:
         idx = self.poisson_indices(n, q, gen, y.device)
         total = torch.zeros(self.P, device=y.device)
         for chunk in idx.split(self.max_physical_batch):
+            if chunk.numel() == 0:  # empty Poisson batch: the query is noise only
+                continue
             g = self.per_sample_grads(prep(x[chunk]), y[chunk])
             factor = (clip / (g.norm(dim=1) + 1e-6)).clamp(max=1.0)
             total += (factor.unsqueeze(1) * g).sum(dim=0)

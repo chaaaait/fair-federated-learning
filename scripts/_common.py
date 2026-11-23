@@ -64,6 +64,8 @@ def label_of(run: dict) -> str:
         label += f"-ms{int(run['perfedavg_meta_steps'])}"
     if "ifca_k" in run:
         label += f"-k{int(run['ifca_k'])}"
+    if "shadow_seed" in run:
+        label += f"-sh{int(run['shadow_seed'])}"
     if "ft_fraction" in run:
         label += f"-ft{float(run['ft_fraction']):g}"
     if "mrmtl_lambda" in run:

@@ -41,7 +41,7 @@ METRICS = ["mean", "worst10", "std", "var", "jain", "min", "gain_mean", "gain_wo
            "time_total_s", "peak_gpu_MB", "dp_gap", "eo_gap", "dp_gap_mean", "eo_gap_mean",
            "eps_spent", "sigma", "val_final"]
 # variant parts that change the training protocol itself; gains are then measured against DP-FedAvg run the same way
-PROTOCOL_PARTS = ("R", "S", "q", "clip", "C", "lr")
+PROTOCOL_PARTS = ("R", "S", "q", "clip", "C", "lr", "sh")
 
 
 def eps_value(e):
@@ -83,6 +83,8 @@ def variant_of(cfg: dict) -> str:
         parts.append(f"ms{int(cfg['perfedavg_meta_steps'])}")
     if cfg["method"] == "ifca" and int(cfg["ifca_k"]) != int(d["ifca_k"]):
         parts.append(f"k{int(cfg['ifca_k'])}")
+    if cfg.get("shadow_seed") is not None:
+        parts.append(f"sh{int(cfg['shadow_seed'])}")
     if cfg["method"] == "fedavg" and float(cfg["ft_fraction"]) != float(d["ft_fraction"]):
         parts.append(f"ft{float(cfg['ft_fraction']):g}")
     if cfg["method"] == "mrmtl":

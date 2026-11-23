@@ -306,3 +306,118 @@ blocks:
       - {method: fedper, rounds: 800, local_steps: 1, eval_every: 100}
       - {method: fedavg, rounds: 160, local_steps: 5, eval_every: 40}
       - {method: fedper, rounds: 160, local_steps: 5, eval_every: 40}
+
+  # ---- Level 3, WP4: LiRA membership-inference audit (scripts/lira.py) ---------------------------------------------
+  # Each run trains every client on a random half of its train+test records (shadow_seed); every run is once the
+  # target and the others its shadows. 16 shadows without DP, 8 at eps = 8 and 2.
+  - name: Q32
+    dataset: cifar10
+    eps: [inf]
+    seeds: [0]
+    runs:
+      - {method: local, shadow_seed: 0}
+      - {method: local, shadow_seed: 1}
+      - {method: local, shadow_seed: 2}
+      - {method: local, shadow_seed: 3}
+      - {method: local, shadow_seed: 4}
+      - {method: local, shadow_seed: 5}
+      - {method: local, shadow_seed: 6}
+      - {method: local, shadow_seed: 7}
+      - {method: local, shadow_seed: 8}
+      - {method: local, shadow_seed: 9}
+      - {method: local, shadow_seed: 10}
+      - {method: local, shadow_seed: 11}
+      - {method: local, shadow_seed: 12}
+      - {method: local, shadow_seed: 13}
+      - {method: local, shadow_seed: 14}
+      - {method: local, shadow_seed: 15}
+      - {method: fedavg, shadow_seed: 0}
+      - {method: fedavg, shadow_seed: 1}
+      - {method: fedavg, shadow_seed: 2}
+      - {method: fedavg, shadow_seed: 3}
+      - {method: fedavg, shadow_seed: 4}
+      - {method: fedavg, shadow_seed: 5}
+      - {method: fedavg, shadow_seed: 6}
+      - {method: fedavg, shadow_seed: 7}
+      - {method: fedavg, shadow_seed: 8}
+      - {method: fedavg, shadow_seed: 9}
+      - {method: fedavg, shadow_seed: 10}
+      - {method: fedavg, shadow_seed: 11}
+      - {method: fedavg, shadow_seed: 12}
+      - {method: fedavg, shadow_seed: 13}
+      - {method: fedavg, shadow_seed: 14}
+      - {method: fedavg, shadow_seed: 15}
+      - {method: fedper, shadow_seed: 0}
+      - {method: fedper, shadow_seed: 1}
+      - {method: fedper, shadow_seed: 2}
+      - {method: fedper, shadow_seed: 3}
+      - {method: fedper, shadow_seed: 4}
+      - {method: fedper, shadow_seed: 5}
+      - {method: fedper, shadow_seed: 6}
+      - {method: fedper, shadow_seed: 7}
+      - {method: fedper, shadow_seed: 8}
+      - {method: fedper, shadow_seed: 9}
+      - {method: fedper, shadow_seed: 10}
+      - {method: fedper, shadow_seed: 11}
+      - {method: fedper, shadow_seed: 12}
+      - {method: fedper, shadow_seed: 13}
+      - {method: fedper, shadow_seed: 14}
+      - {method: fedper, shadow_seed: 15}
+  - name: Q33
+    dataset: cifar10
+    eps: [8]
+    seeds: [0]
+    runs:
+      - {method: local, shadow_seed: 0}
+      - {method: local, shadow_seed: 1}
+      - {method: local, shadow_seed: 2}
+      - {method: local, shadow_seed: 3}
+      - {method: local, shadow_seed: 4}
+      - {method: local, shadow_seed: 5}
+      - {method: local, shadow_seed: 6}
+      - {method: local, shadow_seed: 7}
+      - {method: fedavg, shadow_seed: 0}
+      - {method: fedavg, shadow_seed: 1}
+      - {method: fedavg, shadow_seed: 2}
+      - {method: fedavg, shadow_seed: 3}
+      - {method: fedavg, shadow_seed: 4}
+      - {method: fedavg, shadow_seed: 5}
+      - {method: fedavg, shadow_seed: 6}
+      - {method: fedavg, shadow_seed: 7}
+      - {method: fedper, shadow_seed: 0}
+      - {method: fedper, shadow_seed: 1}
+      - {method: fedper, shadow_seed: 2}
+      - {method: fedper, shadow_seed: 3}
+      - {method: fedper, shadow_seed: 4}
+      - {method: fedper, shadow_seed: 5}
+      - {method: fedper, shadow_seed: 6}
+      - {method: fedper, shadow_seed: 7}
+  - name: Q34
+    dataset: cifar10
+    eps: [eps0]
+    seeds: [0]
+    runs:
+      - {method: local, shadow_seed: 0}
+      - {method: local, shadow_seed: 1}
+      - {method: local, shadow_seed: 2}
+      - {method: local, shadow_seed: 3}
+      - {method: local, shadow_seed: 4}
+      - {method: local, shadow_seed: 5}
+      - {method: local, shadow_seed: 6}
+      - {method: local, shadow_seed: 7}
+      - {method: fedavg, shadow_seed: 0}
+      - {method: fedavg, shadow_seed: 1}
+      - {method: fedavg, shadow_seed: 2}
+      - {method: fedavg, shadow_seed: 3}
+      - {method: fedavg, shadow_seed: 4}
+      - {method: fedavg, shadow_seed: 5}
+      - {method: fedavg, shadow_seed: 6}
+      - {method: fedavg, shadow_seed: 7}
+      - {method: fedper, shadow_seed: 0}
+      - {method: fedper, shadow_seed: 1}
+      - {method: fedper, shadow_seed: 2}
+      - {method: fedper, shadow_seed: 3}
+      - {method: fedper, shadow_seed: 4}
+      - {method: fedper, shadow_seed: 5}
+      - {method: fedper, shadow_seed: 6}
+      - {method: fedper, shadow_seed: 7}

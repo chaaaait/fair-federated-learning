@@ -20,6 +20,7 @@ import os
 import time
 import traceback
 
+import numpy as np
 import torch
 
 from _common import LOGS, QUEUE_YAML, RESULTS, RUNS, config_for, expand_queue
@@ -95,6 +96,10 @@ def main():
             try:
                 cfg = config_for(spec)
                 res = run_experiment(cfg)
+                arrays = res.pop("lira_arrays", None)
+                if arrays:
+                    (RESULTS / "lira").mkdir(parents=True, exist_ok=True)
+                    np.savez_compressed(RESULTS / "lira" / f"{spec.run_id}.npz", **arrays)
                 res["run_id"] = spec.run_id
                 res["blocks"] = cfg["blocks"]
                 write_json_atomic(spec.result_path, res)
