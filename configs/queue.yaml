@@ -255,3 +255,54 @@ blocks:
       - {method: fedavg, rounds: 200}
       - {method: local, rounds: 200}
       - {method: fedper, rounds: 200}
+
+  # ---- Level 3 (journal version), 24 Nov 2026 -------------------------------------------------------------------------
+  # Seed-0 pilots from 16 Nov (logs/pilot3) were copied into results/runs, so their configurations are skipped here.
+  - name: Q28            # WP2: how often clients synchronise (same budget, same 800 steps): S = 1 and 5, with DP
+    dataset: cifar10
+    eps: [eps0]
+    runs:
+      - {method: fedavg, rounds: 800, local_steps: 1, eval_every: 100}
+      - {method: fedper, rounds: 800, local_steps: 1, eval_every: 100}
+      - {method: fedavg, rounds: 160, local_steps: 5, eval_every: 40}
+      - {method: fedper, rounds: 160, local_steps: 5, eval_every: 40}
+
+  - name: Q29            # WP1 stage 1: per-mechanism tuning on validation (seed 0) at eps0
+    dataset: cifar10
+    eps: [eps0]
+    seeds: [0]
+    runs:
+      - {method: fedavg, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.1}
+      - {method: fedavg, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.2}
+      - {method: fedavg, rounds: 160, local_steps: 5, eval_every: 40, lr_local: 0.1}
+      - {method: fedavg, rounds: 160, local_steps: 5, eval_every: 40, lr_local: 0.2}
+      - {method: fedper, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.025}
+      - {method: fedper, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.1}
+      - {method: fedper, rounds: 160, local_steps: 5, eval_every: 40, lr_local: 0.025}
+      - {method: fedper, rounds: 160, local_steps: 5, eval_every: 40, lr_local: 0.1}
+      - {method: fedavg, rounds: 800, local_steps: 1, eval_every: 100, ft_fraction: 0.25}
+      - {method: fedavg, rounds: 800, local_steps: 1, eval_every: 100, ft_fraction: 0.5}
+      - {method: fedavg, ft_fraction: 0.25}
+      - {method: fedavg, ft_fraction: 0.5}
+      - {method: perfedavg, rounds: 400, local_steps: 2, eval_every: 100}
+      - {method: perfedavg, rounds: 80, local_steps: 10, eval_every: 20}
+      - {method: ifca, rounds: 80, local_steps: 10, eval_every: 20}
+      - {method: ifca, ifca_k: 5}
+
+  - name: Q30            # WP2: synchronisation sweep with clipping only (no noise)
+    dataset: cifar10
+    eps: [inf]
+    runs:
+      - {method: fedavg, rounds: 800, local_steps: 1, eval_every: 100, clip_only: true}
+      - {method: fedper, rounds: 800, local_steps: 1, eval_every: 100, clip_only: true}
+      - {method: fedavg, rounds: 160, local_steps: 5, eval_every: 40, clip_only: true}
+      - {method: fedper, rounds: 160, local_steps: 5, eval_every: 40, clip_only: true}
+
+  - name: Q31            # WP2: synchronisation sweep without DP
+    dataset: cifar10
+    eps: [inf]
+    runs:
+      - {method: fedavg, rounds: 800, local_steps: 1, eval_every: 100}
+      - {method: fedper, rounds: 800, local_steps: 1, eval_every: 100}
+      - {method: fedavg, rounds: 160, local_steps: 5, eval_every: 40}
+      - {method: fedper, rounds: 160, local_steps: 5, eval_every: 40}

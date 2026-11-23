@@ -83,6 +83,8 @@ def variant_of(cfg: dict) -> str:
         parts.append(f"ms{int(cfg['perfedavg_meta_steps'])}")
     if cfg["method"] == "ifca" and int(cfg["ifca_k"]) != int(d["ifca_k"]):
         parts.append(f"k{int(cfg['ifca_k'])}")
+    if cfg["method"] == "fedavg" and float(cfg["ft_fraction"]) != float(d["ft_fraction"]):
+        parts.append(f"ft{float(cfg['ft_fraction']):g}")
     if cfg["method"] == "mrmtl":
         parts.append(f"lam{float(cfg['mrmtl_lambda']):g}")
     return "-".join(parts)
