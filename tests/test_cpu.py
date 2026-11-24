@@ -156,6 +156,8 @@ def test_run_ids_and_auto_lambda():
     assert lo({"method": "local", "sample_rate": 0.3}) == "local-q0.3"
     assert lo({"method": "fedavg", "ft_fraction": 0.25}) == "fedavg-ft0.25"
     assert lo({"method": "fedavg", "rounds": 800, "local_steps": 1, "tag": "val"}) == "fedavg-R800-S1-val"
+    assert lo({"method": "local", "dirichlet_alpha": 0.1, "num_clients": 40}) == "local-a0.1-K40"
+    assert lo({"method": "fedper", "partition_seed": 43}) == "fedper-ps43"
     assert lo({"method": "local", "lr_local": 0.025}) == "local-lr0.025"
     assert lo({"method": "perfedavg", "perfedavg_meta_steps": 20}) == "perfedavg-ms20"
     assert lo({"method": "ifca", "ifca_k": 2}) == "ifca-k2"

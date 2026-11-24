@@ -41,7 +41,7 @@ METRICS = ["mean", "worst10", "std", "var", "jain", "min", "gain_mean", "gain_wo
            "time_total_s", "peak_gpu_MB", "dp_gap", "eo_gap", "dp_gap_mean", "eo_gap_mean",
            "eps_spent", "sigma", "val_final"]
 # variant parts that change the training protocol itself; gains are then measured against DP-FedAvg run the same way
-PROTOCOL_PARTS = ("R", "S", "q", "clip", "C", "lr", "sh")
+PROTOCOL_PARTS = ("K", "ps", "R", "S", "q", "clip", "C", "lr", "sh")
 
 
 def eps_value(e):
@@ -67,6 +67,10 @@ def variant_of(cfg: dict) -> str:
     'k2', 'lam0.1' (MR-MTL always carries its lambda here; the chosen one is moved into the main tables)."""
     d = defaults(cfg["dataset"])
     parts = []
+    if int(cfg["num_clients"]) != int(d["num_clients"]):  # WP3: number of clients
+        parts.append(f"K{int(cfg['num_clients'])}")
+    if int(cfg["partition_seed"]) != int(d["partition_seed"]):  # WP3: another partition draw
+        parts.append(f"ps{int(cfg['partition_seed'])}")
     if int(cfg["rounds"]) != int(d["rounds"]):
         parts.append(f"R{int(cfg['rounds'])}")
     if int(cfg["local_steps"]) != int(d["local_steps"]):

@@ -46,6 +46,10 @@ def label_of(run: dict) -> str:
         label += f"-qffl{float(run.get('qffl_q', 0)):g}"
     if "dirichlet_alpha" in run:
         label += f"-a{float(run['dirichlet_alpha']):g}"
+    if "num_clients" in run:
+        label += f"-K{int(run['num_clients'])}"
+    if "partition_seed" in run:
+        label += f"-ps{int(run['partition_seed'])}"
     if float(run.get("qffl_L_scale", 1.0)) != 1.0:
         label += f"-L{float(run['qffl_L_scale']):g}"
     if "rounds" in run:
