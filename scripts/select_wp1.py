@@ -40,6 +40,8 @@ def candidate_rows(eps0: float) -> list[dict]:
         if (cfg["method"] not in METHODS or cfg["aggregation"] != "mean" or int(cfg["seed"]) != SEED
                 or eps_value(r["privacy"]["epsilon_target"]) != eps0
                 or float(cfg["dirichlet_alpha"]) != float(d["dirichlet_alpha"])
+                or int(cfg["num_clients"]) != int(d["num_clients"])
+                or int(cfg["partition_seed"]) != int(d["partition_seed"])
                 or cfg.get("clip_only") or cfg.get("shadow_seed") is not None
                 or float(cfg["sample_rate"]) != float(d["sample_rate"])
                 or float(cfg["clip_norm"]) != float(d["clip_norm"])
@@ -105,10 +107,13 @@ def main():
             print(f"  {flag}  {cfg:<28} val {x.val_mean:.3f}/{x.val_worst10:.3f}  "
                   f"test {x.test_mean:.3f}/{x.test_worst10:.3f}  n={x.n_runs} ({x.val_source})")
     if len(unscored):
-        print(f"\nno validation score yet (rerun pending in Q38?): {sorted(set(unscored.run_id))}")
+        print(f"\n{len(set(unscored.run_id))} older runs carry no validation score for fine-tuning or Per-FedAvg "
+              "(their configurations were rerun in Q38)")
     change = agg[agg.picked & ~agg.main_protocol]
-    print("\nstage 2 (5 seeds) needed for:", ", ".join(f"{x.view}: R{x.R}-S{x.S} lr{x.lr:g}"
-                                                     for _, x in change.iterrows()) or "none")
+    print("\nstage 2 (5 seeds) needed for:", ", ".join(
+        f"{x.view}: R{x.R}-S{x.S} lr{x.lr:g}" + "".join(f" {n}{x[n]:g}" for n in ("ft", "ms", "k", "lam")
+                                                        if not pd.isna(x[n]))
+        for _, x in change.iterrows()) or "none")
     print("wrote", RESULTS / "wp1_selection.csv")
 
 

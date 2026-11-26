@@ -526,6 +526,18 @@ blocks:
       - {method: fedavg, partition_seed: 44}
       - {method: fedper, partition_seed: 44}
 
+  - name: Q43            # WP1 stage 2: 5 seeds of each mechanism's validation pick (scripts/select_wp1.py, 26 Nov)
+    dataset: cifar10     # placed before Q41 so it runs first after the restart; existing seeds are skipped
+    eps: [eps0]
+    seeds: [0, 1, 2, 3, 4]
+    runs:
+      - {method: fedavg, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.2}   # DP-FedAvg
+      - {method: fedper, rounds: 160, local_steps: 5, eval_every: 40, lr_local: 0.1}    # FedPer
+      - {method: fedavg, rounds: 800, local_steps: 1, eval_every: 100, ft_fraction: 0.5} # fine-tuning
+      - {method: local, lr_local: 0.1}                                                  # local only
+      - {method: perfedavg, perfedavg_meta_steps: 20}                                   # Per-FedAvg
+      - {method: ifca, ifca_k: 5}                                                       # IFCA
+
   - name: Q41            # WP3 grid at eps 0.5
     dataset: cifar10
     eps: [0.5]

@@ -355,8 +355,13 @@ def _lr_check(df_all: pd.DataFrame, eps0: float, dataset: str, alpha: float):
     rows = []
     for view in sorted(set(lr_runs.view)):
         g = d[d.view == view]
-        common = set.intersection(*(set(h.seed) for _, h in g.groupby("lr_local")))  # like with like
-        g = g[g.seed.isin(common)]
+        seeds_by_lr = {lr: set(h.seed) for lr, h in g.groupby("lr_local")}
+        # single-seed learning rates are WP1 tuning candidates (results/wp1_selection.csv), not part of this check
+        keep = [lr for lr, s in seeds_by_lr.items() if len(s) >= 2]
+        if len(keep) < 2:
+            continue
+        common = set.intersection(*(seeds_by_lr[lr] for lr in keep))  # like with like
+        g = g[g.lr_local.isin(keep) & g.seed.isin(common)]
         for lr, h in g.groupby("lr_local"):
             rows.append({"dataset": dataset, "alpha": alpha, "eps": eps0, "view": view, "lr_local": lr,
                          "n_seeds": h.seed.nunique(), "val_final": h.val_final.mean(),
