@@ -1,0 +1,400 @@
+{
+ "status": "ok",
+ "config": {
+  "dataset": "cifar10",
+  "data_dir": "data",
+  "num_clients": 10,
+  "dirichlet_alpha": 10,
+  "min_client_size": 300,
+  "adult_min_rows": 500,
+  "split": [
+   0.7,
+   0.1,
+   0.2
+  ],
+  "partition_seed": 42,
+  "max_examples": null,
+  "model": "cnn",
+  "method": "local",
+  "aggregation": "mean",
+  "qffl_q": 0.0,
+  "qffl_L_scale": 1.0,
+  "ft_branch": true,
+  "ft_fraction": 0.1,
+  "rounds": 40,
+  "local_steps": 20,
+  "lr_local": 0.05,
+  "lr_server": 1.0,
+  "perfedavg_alpha": 0.03,
+  "perfedavg_beta": 0.05,
+  "perfedavg_adapt_steps": 5,
+  "perfedavg_meta_steps": null,
+  "ifca_k": 3,
+  "mrmtl_lambda": 0.1,
+  "epsilon": 0.5,
+  "delta": 1e-05,
+  "sample_rate": 0.03,
+  "clip_norm": 1.0,
+  "loss_noise_ratio": 30.0,
+  "loss_clip": 3.0,
+  "clip_only": false,
+  "shadow_seed": null,
+  "tag": null,
+  "grad_backend": "opacus",
+  "max_physical_batch": 128,
+  "eval_every": 10,
+  "mia": true,
+  "seed": 0,
+  "device": "auto",
+  "run_id": "cifar10__local-a10-K10__eps0.5__s0",
+  "blocks": [
+   "Q41"
+  ]
+ },
+ "privacy": {
+  "private": true,
+  "epsilon_target": 0.5,
+  "epsilon_spent": 0.4999946940468376,
+  "delta": 1e-05,
+  "sigma": 6.611218368659429,
+  "sigma_loss": 198.3365510597829,
+  "sample_rate": 0.03,
+  "clip_norm": 1.0,
+  "clip_only": false,
+  "grad_queries_per_client": 800,
+  "loss_queries_per_client": 0,
+  "observed_queries_per_client": [
+   [
+    800,
+    0
+   ]
+  ]
+ },
+ "data": {
+  "dataset": "cifar10",
+  "n_total": 60000,
+  "num_features": 3072,
+  "input_shape": [
+   3,
+   32,
+   32
+  ],
+  "num_classes": 10,
+  "num_clients": 10,
+  "clients": [
+   {
+    "name": "client00",
+    "n": 6084,
+    "n_train": 4259,
+    "n_val": 608,
+    "n_test": 1217,
+    "class_hist": [
+     1168,
+     337,
+     587,
+     430,
+     672,
+     1030,
+     277,
+     356,
+     698,
+     529
+    ]
+   },
+   {
+    "name": "client01",
+    "n": 4931,
+    "n_train": 3452,
+    "n_val": 493,
+    "n_test": 986,
+    "class_hist": [
+     264,
+     345,
+     599,
+     521,
+     591,
+     426,
+     616,
+     769,
+     504,
+     296
+    ]
+   },
+   {
+    "name": "client02",
+    "n": 5850,
+    "n_train": 4095,
+    "n_val": 585,
+    "n_test": 1170,
+    "class_hist": [
+     645,
+     1070,
+     199,
+     436,
+     738,
+     639,
+     638,
+     544,
+     344,
+     597
+    ]
+   },
+   {
+    "name": "client03",
+    "n": 6557,
+    "n_train": 4590,
+    "n_val": 656,
+    "n_test": 1311,
+    "class_hist": [
+     716,
+     345,
+     712,
+     984,
+     951,
+     387,
+     687,
+     444,
+     696,
+     635
+    ]
+   },
+   {
+    "name": "client04",
+    "n": 6596,
+    "n_train": 4617,
+    "n_val": 660,
+    "n_test": 1319,
+    "class_hist": [
+     631,
+     470,
+     744,
+     536,
+     450,
+     830,
+     1017,
+     656,
+     732,
+     530
+    ]
+   },
+   {
+    "name": "client05",
+    "n": 6552,
+    "n_train": 4586,
+    "n_val": 655,
+    "n_test": 1311,
+    "class_hist": [
+     771,
+     634,
+     558,
+     664,
+     534,
+     824,
+     417,
+     836,
+     592,
+     722
+    ]
+   },
+   {
+    "name": "client06",
+    "n": 6057,
+    "n_train": 4240,
+    "n_val": 606,
+    "n_test": 1211,
+    "class_hist": [
+     462,
+     794,
+     759,
+     576,
+     490,
+     134,
+     773,
+     830,
+     629,
+     610
+    ]
+   },
+   {
+    "name": "client07",
+    "n": 6081,
+    "n_train": 4257,
+    "n_val": 608,
+    "n_test": 1216,
+    "class_hist": [
+     501,
+     819,
+     441,
+     730,
+     464,
+     612,
+     747,
+     731,
+     585,
+     451
+    ]
+   },
+   {
+    "name": "client08",
+    "n": 5686,
+    "n_train": 3980,
+    "n_val": 569,
+    "n_test": 1137,
+    "class_hist": [
+     377,
+     511,
+     605,
+     466,
+     649,
+     642,
+     521,
+     432,
+     689,
+     794
+    ]
+   },
+   {
+    "name": "client09",
+    "n": 5606,
+    "n_train": 3924,
+    "n_val": 561,
+    "n_test": 1121,
+    "class_hist": [
+     465,
+     675,
+     796,
+     657,
+     461,
+     476,
+     307,
+     402,
+     531,
+     836
+    ]
+   }
+  ]
+ },
+ "model": {
+  "name": "cnn",
+  "params": 141354,
+  "head_params": 1290
+ },
+ "views": {
+  "local": {
+   "acc_test": [
+    0.2810189127922058,
+    0.20283974707126617,
+    0.28034189343452454,
+    0.24561403691768646,
+    0.2509476840496063,
+    0.23493516445159912,
+    0.26507019996643066,
+    0.24835526943206787,
+    0.24362356960773468,
+    0.2399643063545227
+   ],
+   "summary": {
+    "mean": 0.24927107840776444,
+    "worst10": 0.20283974707126617,
+    "std": 0.021725224422105796,
+    "var": 0.00047198537619086206,
+    "jain": 0.9924612676538979,
+    "min": 0.20283974707126617,
+    "max": 0.2810189127922058,
+    "k": 10
+   },
+   "comm": {
+    "kind": "none",
+    "rounds": 0,
+    "params_down_per_client": 0,
+    "params_up_per_client": 0,
+    "bytes_down_per_round": 0,
+    "bytes_up_per_round": 0,
+    "MB_per_round": 0.0,
+    "total_MB": 0.0
+   },
+   "acc_val": [
+    0.31578946113586426,
+    0.2048681527376175,
+    0.26837608218193054,
+    0.2804878056049347,
+    0.28484848141670227,
+    0.23816794157028198,
+    0.24917492270469666,
+    0.2615131735801697,
+    0.2495606392621994,
+    0.21746879816055298
+   ],
+   "summary_val": {
+    "mean": 0.257025545835495,
+    "worst10": 0.2048681527376175,
+    "std": 0.031120509139631644,
+    "var": 0.0009684860891098967,
+    "jain": 0.985551586303333,
+    "min": 0.2048681527376175,
+    "max": 0.31578946113586426,
+    "k": 10
+   },
+   "mia": {
+    "auc_mean": 0.5094234347343445,
+    "acc_mean": 0.5078073950469737,
+    "adv_mean": 0.015614790093947496,
+    "auc": [
+     0.5093626976013184,
+     0.5051290988922119,
+     0.5010058879852295,
+     0.5158024430274963,
+     0.5245427489280701,
+     0.510713517665863,
+     0.5178623199462891,
+     0.505482017993927,
+     0.4909554719924927,
+     0.5133781433105469
+    ]
+   }
+  }
+ },
+ "curves": {
+  "round": [
+   10,
+   20,
+   30,
+   40
+  ],
+  "val_mean": [
+   0.19838018864393234,
+   0.22710412442684175,
+   0.24442776739597322,
+   0.257025545835495
+  ],
+  "val_worst10": [
+   0.1389313042163849,
+   0.15329767763614655,
+   0.17112299799919128,
+   0.2048681527376175
+  ]
+ },
+ "cost": {
+  "time_total_s": 387.3533970999997,
+  "time_train_s": 377.33430170081556,
+  "time_per_round_s": 9.433357542520389,
+  "rounds": 40,
+  "peak_gpu_MB": 636.5654296875,
+  "device": "cuda"
+ },
+ "versions": {
+  "python": "3.12.10",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "torch": "2.11.0+cu128",
+  "cuda_available": true,
+  "cuda_version": "12.8",
+  "numpy": "2.5.2",
+  "opacus": "1.6.0",
+  "flwr": "1.41.0",
+  "gpu": "NVIDIA GeForce GTX 1650"
+ },
+ "run_id": "cifar10__local-a10-K10__eps0.5__s0",
+ "blocks": [
+  "Q41"
+ ]
+}
