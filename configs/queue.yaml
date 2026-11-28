@@ -636,3 +636,13 @@ blocks:
       - {method: local, lr_local: 0.1, num_clients: 40}
       - {method: fedper, rounds: 160, local_steps: 5, eval_every: 40, lr_local: 0.1, num_clients: 40}
       - {method: fedavg, rounds: 800, local_steps: 1, eval_every: 100, ft_fraction: 0.5, num_clients: 40}
+
+  - name: Q45            # ACSIncome clipping only (29 Nov): is the cost of DP on ACS clipping or noise? 3 seeds like Q35
+    dataset: acsincome
+    eps: [inf]
+    runs:
+      - {method: fedavg, clip_only: true}
+      - {method: local, clip_only: true}
+      - {method: fedper, clip_only: true}
+      - {method: perfedavg, clip_only: true}
+      - {method: ifca, clip_only: true}
