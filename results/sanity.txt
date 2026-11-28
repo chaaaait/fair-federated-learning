@@ -1,3 +1,3 @@
-runs: 783 result files (341 main protocol, 442 other); 510 private, 0 over budget (largest eps_spent - target = -2e-06)
-GPU time: 83.5 h in total (27.9 h main protocol)
+runs: 798 result files (341 main protocol, 457 other); 525 private, 0 over budget (largest eps_spent - target = -2e-06)
+GPU time: 85.6 h in total (27.9 h main protocol)
 Gate 3: no anomalies found
