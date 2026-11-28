@@ -621,3 +621,18 @@ blocks:
       - {method: local, dirichlet_alpha: 10, num_clients: 80}
       - {method: fedavg, dirichlet_alpha: 10, num_clients: 80}
       - {method: fedper, dirichlet_alpha: 10, num_clients: 80}
+
+  - name: Q44            # WP3 main-skew row at the WP1 tuned settings (28 Nov): alpha 0.3 x K10/K20/K40, eps0 and 0.5
+    dataset: cifar10     # K20 at eps0 already exists from Q43 (seed 0) and is skipped
+    eps: [eps0, 0.5]
+    seeds: [0]
+    runs:
+      - {method: local, lr_local: 0.1, num_clients: 10}
+      - {method: fedper, rounds: 160, local_steps: 5, eval_every: 40, lr_local: 0.1, num_clients: 10}
+      - {method: fedavg, rounds: 800, local_steps: 1, eval_every: 100, ft_fraction: 0.5, num_clients: 10}
+      - {method: local, lr_local: 0.1}
+      - {method: fedper, rounds: 160, local_steps: 5, eval_every: 40, lr_local: 0.1}
+      - {method: fedavg, rounds: 800, local_steps: 1, eval_every: 100, ft_fraction: 0.5}
+      - {method: local, lr_local: 0.1, num_clients: 40}
+      - {method: fedper, rounds: 160, local_steps: 5, eval_every: 40, lr_local: 0.1, num_clients: 40}
+      - {method: fedavg, rounds: 800, local_steps: 1, eval_every: 100, ft_fraction: 0.5, num_clients: 40}
