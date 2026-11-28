@@ -1,0 +1,272 @@
+% Journal version (level 3), new Results subsections -- DRAFT 1, 28 Nov 2026.
+% Every number comes from results/journal_facts.txt (scripts/journal_facts.py), results/lira.csv or
+% results/wp3_map.csv. These subsections extend Section 4 of the approved paper; numbering is provisional.
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=2.3cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,booktabs,graphicx,xcolor,caption}
+\usepackage[hidelinks]{hyperref}
+\captionsetup{font=small,labelfont=bf}
+\newcommand{\pts}{\,pts}
+\newcommand{\note}[1]{\textcolor{blue!60!black}{\small[\emph{Note for authors:} #1]}}
+\title{Results: new experiments for the journal version\\\large Draft 1 (28 November 2026)}
+\author{T16 / P20}
+\date{}
+\begin{document}
+\maketitle
+
+\noindent All accuracies are mean client test accuracies in per cent; differences are in percentage points (pts).
+``$a \pm b$'' is the mean and standard deviation over seeds. Paired differences are averaged over seeds and given
+with a $t$-based 95\% confidence interval (CI). Unless stated otherwise, the setting is the main protocol of
+Section~3.4: CIFAR-10, 20 clients, Dirichlet label skew $\alpha_{\mathrm{Dir}}=0.3$, record-level DP at
+$\varepsilon_0=2$ ($\delta=10^{-5}$) and 800 private gradient steps per client.
+
+% ---------------------------------------------------------------------------------------------------------------
+\section*{4.10\quad Does the comparison survive tuning every mechanism?}
+
+The main protocol used one set of hyperparameters for every mechanism. A reviewer can fairly ask whether the
+ranking reflects the mechanisms or those settings. We therefore tuned each mechanism on validation data before
+looking at any test result. On seed~0 at $\varepsilon_0$, with the number of private steps fixed at 800, we varied
+the synchronisation interval (local steps per round $S \in \{1, 5, 20\}$, with $800/S$ rounds), the learning
+rate, the fine-tuning share, Per-FedAvg's meta-steps, IFCA's number of clusters and MR-MTL's $\lambda$. For each
+mechanism we kept the setting with the highest mean validation accuracy of the model it deploys, then ran it on
+five seeds. Validation picked: DP-FedAvg with per-step synchronisation ($S=1$) and $\eta=0.2$; fine-tuning on that
+per-step global model with half of the steps spent on fine-tuning; FedPer with $S=5$ and $\eta=0.1$; local-only
+training with $\eta=0.1$; Per-FedAvg with 20 meta-steps; IFCA with five clusters. MR-MTL kept $\lambda=0.01$.
+
+\begin{table}[h]
+\centering\small
+\caption{Main protocol against the validation-tuned settings at $\varepsilon_0=2$ (CIFAR-10, five seeds).
+Tuning gain and the comparison with local-only training are paired by seed; the last column gives the number of
+seeds (out of five) in which the mechanism beats tuned local-only training on worst-10\% accuracy.}
+\label{tab:tuned}
+\resizebox{\textwidth}{!}{\begin{tabular}{lcccccc}
+\toprule
+ & \multicolumn{2}{c}{Main protocol} & \multicolumn{2}{c}{Tuned} & Tuned minus tuned local (pts) & \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Mechanism & Mean & Worst-10\% & Mean & Worst-10\% & mean / worst-10\% & Seeds ahead \\
+\midrule
+DP-FedAvg (global) & $27.8 \pm 1.6$ & $12.5 \pm 4.5$ & $37.0 \pm 0.6$ & $26.4 \pm 1.8$ & $-19.2$ / $-10.8$ & 0/5 \\
+Fine-tuning        & $51.9 \pm 0.6$ & $36.2 \pm 1.5$ & $55.0 \pm 0.4$ & $37.4 \pm 1.4$ & $-1.1$ / $+0.1$ & 2/5 \\
+Local only         & $56.0 \pm 0.5$ & $37.9 \pm 1.3$ & $56.2 \pm 0.4$ & $37.2 \pm 1.6$ & (ref.) & -- \\
+Per-FedAvg         & $49.7 \pm 1.1$ & $32.1 \pm 3.1$ & $52.1 \pm 1.2$ & $33.1 \pm 4.9$ & $-4.1$ / $-4.1$ & 1/5 \\
+Clustered (IFCA)   & $43.5 \pm 2.2$ & $26.3 \pm 5.0$ & $48.8 \pm 1.2$ & $26.1 \pm 5.5$ & $-7.4$ / $-11.2$ & 0/5 \\
+FedPer             & $53.6 \pm 0.9$ & $37.4 \pm 1.4$ & $55.6 \pm 0.7$ & $39.2 \pm 1.3$ & $-0.6$ / $+2.0$ & 5/5 \\
+MR-MTL ($\lambda=0.01$) & $55.7 \pm 0.5$ & $37.9 \pm 1.3$ & $55.7 \pm 0.5$ & $37.9 \pm 1.3$ & $-0.5$ / $+0.7$ & 4/5 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Tuning helps every federated mechanism and DP-FedAvg most (Table~\ref{tab:tuned}): its mean accuracy rises by
+9.2\pts\ (95\% CI 7.3 to 11.1) and its worst-10\% accuracy by 13.9\pts\ (CI 6.9 to 21.0). IFCA gains 5.2\pts,
+fine-tuning 3.2\pts, Per-FedAvg 2.4\pts\ and FedPer 2.0\pts\ of mean accuracy, each in all five seeds. Local-only
+training barely moves (+0.2\pts, CI $-0.1$ to 0.4), so the earlier ranking partly reflected settings that suited
+local-only training better than the shared models. Even so, tuned DP-FedAvg remains 19.2\pts\ below tuned
+local-only training; the conclusion that a single global model is a poor choice under record-level DP holds.
+
+The comparison that matters changes character. On mean accuracy, tuned local-only training is still ahead of every
+federated mechanism: FedPer is 0.6\pts\ behind (CI 0.2 to 1.0; behind in all five seeds, by 0.3 to 1.1\pts), MR-MTL
+0.5\pts\ and fine-tuning 1.1\pts. On the worst 10\% of clients, however, tuned FedPer is ahead of tuned local-only
+training by 2.0\pts\ (CI 0.1 to 3.9), and it is ahead in every seed (by 0.1 to 4.2\pts). Its Jain's index
+($0.962 \pm 0.002$) is also the highest of all tuned mechanisms (local-only training $0.958 \pm 0.003$). With
+tuned settings, FedPer therefore gives up about half a point of average accuracy to raise the weakest clients by
+about two points. In the main protocol the same worst-10\% comparison was inconclusive (Section~4.3).
+\note{the worst-10\% interval only just excludes zero (lower bound 0.1\pts). Describe it as a consistent but small
+gain, not a large one.}
+
+% ---------------------------------------------------------------------------------------------------------------
+\section*{4.11\quad Synchronisation, clipping and noise}
+
+The tuning result raises the question of why per-step synchronisation helps the global model so much.
+Figure~\ref{fig:sync} varies $S$ with the step budget, learning rate ($\eta=0.05$) and privacy budget fixed, and
+compares DP at $\varepsilon_0$ with a clipping-only control ($C=1$, no noise) and with non-private training
+(three seeds).
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{figures/sync_frequency.pdf}
+\caption{Accuracy against the number of local steps per round $S$ (rounds $=800/S$, same privacy budget and
+private steps), CIFAR-10, $\eta=0.05$: DP at $\varepsilon_0=2$ (solid), clipping only (dashed) and no DP
+(dotted). Local-only training does not depend on $S$ (horizontal lines). Mean $\pm$ SD over seeds 0--2; the DP
+and no-DP points at $S=20$ are the main-protocol values (five seeds at $\varepsilon_0$).}
+\label{fig:sync}
+\end{figure}
+
+For DP-FedAvg, moving from $S=20$ to $S=1$ raises mean accuracy from $27.2 \pm 1.7$ to $34.1 \pm 1.0$ and
+worst-10\% accuracy from $12.1 \pm 6.2$ to $22.3 \pm 0.9$ (seeds 0--2). Three observations locate the cause.
+First, the noise costs almost nothing once the model is synchronised every step: clipping-only training reaches
+$34.2 \pm 1.5$, so adding the noise for $\varepsilon=2$ costs 0.1\pts\ (CI $-1.5$ to 1.7), against 2.1\pts\ at
+$S=20$. Second, clipping is the dominant cost at every $S$: the gap between non-private and clipping-only
+training is 10.9\pts\ at $S=20$, 10.2\pts\ at $S=5$ and 14.6\pts\ at $S=1$. Third, without DP, more frequent
+synchronisation also helps ($40.3 \to 48.7$), so part of the gain is the usual reduction in client drift, which
+clipping does not remove.
+
+Personalised mechanisms are much less sensitive to $S$. FedPer's DP accuracy is $54.1$, $54.4$ and $54.3$ at
+$S=20$, 5 and 1, and fine-tuning's is $51.8$, $51.4$ and $53.3$. Neither reaches local-only training
+($56.2 \pm 0.6$ on the same seeds) at any $S$ under DP. Without DP, FedPer is ahead of local-only training
+($61.6 \pm 1.7$) at every $S$ ($63.1$ to $65.7$), and fine-tuning only at $S=1$ ($62.7 \pm 1.3$). Clipping again costs FedPer far more than the noise (7.2 to 10.1\pts\ against 1.2 to
+1.8\pts), while it costs local-only training only 2.2\pts\ ($61.6 \to 59.4$). Under record-level DP, then, the
+shared models lose their advantage mainly through clipping, and synchronising more often fixes drift but not
+clipping.
+
+% ---------------------------------------------------------------------------------------------------------------
+\section*{4.12\quad When does federation pay? Label skew and number of clients}
+
+The main protocol fixes $\alpha_{\mathrm{Dir}}=0.3$ and 20 clients. Figure~\ref{fig:wp3} maps the difference
+between FedPer (and fine-tuning) and local-only training over $\alpha_{\mathrm{Dir}} \in \{0.1, 0.3, 1, 10\}$
+and $K \in \{10, 20, 40, 80\}$ clients, without DP and at $\varepsilon \in \{2, 0.5\}$. CIFAR-10's 50{,}000
+training images are shared among the clients, so more clients means less data per client. Cells where no
+partition gives every client at least 300 records are left out. Each cell is a single seed, so single cells
+should be read with care; the pattern across cells is the result.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{figures/wp3_map.pdf}
+\caption{Mechanism minus local-only training (mean client accuracy, pts) over label skew
+$\alpha_{\mathrm{Dir}}$ (lower = stronger skew) and number of clients $K$, main settings, seed 0. Green: the
+federated mechanism is ahead. Grey: no partition with at least 300 records per client.}
+\label{fig:wp3}
+\end{figure}
+
+Without DP, FedPer is ahead of local-only training in every cell with $\alpha_{\mathrm{Dir}} \ge 0.3$ (by 0.5 to
+7.8\pts), and by more as the skew weakens. DP shrinks this region sharply. At $\varepsilon=2$, FedPer is ahead only
+for mild skew ($\alpha_{\mathrm{Dir}} \ge 1$) with 20 or 40 clients (+1.3 to +4.5\pts) and with 10 clients at
+$\alpha_{\mathrm{Dir}}=10$ (+1.4\pts); with strong skew it is behind at every $K$ ($-1.0$ to $-4.7\pts$), and with
+80 clients it is behind even for mild skew ($-2.7$ and $-3.1\pts$). At $\varepsilon=0.5$ it is behind in all but
+one cell, by up to 8.8\pts\ with 40 or 80 clients. Fine-tuning follows the same pattern with smaller swings
+($-5.5$ to $+2.7\pts$ at $\varepsilon=2$).
+\note{the plan expected more, smaller clients to favour federation. The map shows the opposite under DP: at
+80 clients each client holds a quarter of the data it holds with 20 clients, and every mechanism is weak (local-only training reaches
+16.7\% at $\alpha_{\mathrm{Dir}}=10$, $\varepsilon=2$). Worth a sentence in the Discussion.}
+
+Two checks support the base cell. Over three independent partitions ($\alpha_{\mathrm{Dir}}=0.3$, 20 clients),
+FedPer minus local-only training is $-2.5$, $-2.4$ and $-1.6\pts$ at $\varepsilon=2$ and $+0.8$, $+2.0$ and
+$+1.2\pts$ without DP, so DP flips the sign in all three. Rerunning the strong-skew row with the tuned settings
+of Section~4.10 (Table~\ref{tab:wp3tuned}) narrows FedPer's gap with 10 and 20 clients but does not close it, and
+the settings tuned at 20 clients do not carry over to 40, where tuned FedPer's worst-10\% accuracy is 14.1\pts\
+below local-only training at $\varepsilon=2$. Tuned fine-tuning stays within $-2.5$ to $+1.3\pts$ of local-only
+training in every cell, the steadiest of the three.
+
+\begin{table}[h]
+\centering\small
+\caption{Strong-skew row ($\alpha_{\mathrm{Dir}}=0.3$) at the main and the tuned settings: mechanism minus
+local-only training at the same settings, mean / worst-10\% accuracy (pts), seed 0.}
+\label{tab:wp3tuned}
+\begin{tabular}{llccc}
+\toprule
+ & & \multicolumn{3}{c}{Number of clients $K$} \\
+\cmidrule(lr){3-5}
+Budget & Mechanism, settings & 10 & 20 & 40 \\
+\midrule
+$\varepsilon=2$   & FedPer, main      & $-4.7$ / $-6.1$ & $-2.5$ / $-1.9$ & $-1.0$ / $-4.7$ \\
+                  & FedPer, tuned     & $-2.5$ / $-1.3$ & $-0.3$ / $+1.2$ & $-2.4$ / $-14.1$ \\
+                  & Fine-tuning, main & $-5.5$ / $-7.9$ & $-4.2$ / $-1.8$ & $-1.7$ / $-3.7$ \\
+                  & Fine-tuning, tuned& $-2.2$ / $-4.0$ & $-1.0$ / $-0.7$ & $-0.5$ / $-0.7$ \\
+\midrule
+$\varepsilon=0.5$ & FedPer, main      & $-3.3$ / $-1.0$ & $-6.5$ / $-20.1$ & $-8.8$ / $-13.5$ \\
+                  & FedPer, tuned     & $-1.8$ / $-0.3$ & $-2.2$ / $-4.8$ & $-9.0$ / $-19.1$ \\
+                  & Fine-tuning, main & $-4.2$ / $-2.3$ & $-1.5$ / $+2.4$ & $-1.4$ / $-1.8$ \\
+                  & Fine-tuning, tuned& $-2.5$ / $-3.0$ & $+1.3$ / $+12.6$ & $+0.4$ / $+3.1$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+\note{the $+12.6$ worst-10\% cell for tuned fine-tuning at $\varepsilon=0.5$, $K=20$ comes from a weak tuned
+local-only run on that seed (worst-10\% 20.8\%); one seed, so do not highlight it.}
+
+% ---------------------------------------------------------------------------------------------------------------
+\section*{4.13\quad A natural cross-silo dataset: ACSIncome}
+
+CIFAR-10 with a synthetic Dirichlet split is a controlled but artificial setting, and Adult is small and dated
+~\cite{ding2021retiring}. We therefore repeated the comparison on ACSIncome~\cite{ding2021retiring} (2018 US
+census, 1{,}664{,}500 records): each of the 50 states and the District of Columbia is one client, holding 3{,}064 to 195{,}665
+records, and the task is to predict whether income exceeds US\$50{,}000. The model is the MLP of the Adult
+experiments, trained for 30 rounds of 10 local steps ($\eta=0.1$), three seeds.
+
+\begin{table}[h]
+\centering\small
+\caption{ACSIncome (51 state clients): mean and worst-10\% client accuracy without DP and at $\varepsilon_0=2$,
+the difference from local-only training at the same budget (paired over three seeds), and the pooled
+demographic-parity gap between sexes. MR-MTL uses the validation-picked $\lambda$ (0.01 without DP, 0.1 at
+$\varepsilon=2$). Grey: Per-FedAvg predicts each state's majority class under DP.}
+\label{tab:acs}
+\resizebox{\textwidth}{!}{\begin{tabular}{lcccccc}
+\toprule
+ & \multicolumn{2}{c}{No DP} & \multicolumn{4}{c}{$\varepsilon=2$} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-7}
+Mechanism & Mean & Worst-10\% & Mean & Worst-10\% & Minus local, mean / worst-10\% & DP gap (sex) \\
+\midrule
+DP-FedAvg (global) & $77.8 \pm 0.1$ & $74.8 \pm 0.2$ & $76.7 \pm 0.1$ & $74.0 \pm 0.2$ & $+0.1$ / $+1.6$ & 21.9 \\
+Fine-tuning        & $78.8 \pm 0.1$ & $75.9 \pm 0.1$ & $77.3 \pm 0.1$ & $74.3 \pm 0.2$ & $+0.8$ / $+1.9$ & 21.1 \\
+Local only         & $78.9 \pm 0.1$ & $76.0 \pm 0.3$ & $76.6 \pm 0.2$ & $72.4 \pm 0.5$ & (ref.) & 19.6 \\
+\textcolor{gray}{Per-FedAvg} & \textcolor{gray}{$72.8 \pm 4.0$} & \textcolor{gray}{$68.5 \pm 5.3$} & \textcolor{gray}{$65.2 \pm 0.0$} & \textcolor{gray}{$53.3 \pm 0.0$} & \textcolor{gray}{$-11.4$ / $-19.1$} & \textcolor{gray}{0.0} \\
+Clustered (IFCA)   & $77.8 \pm 0.1$ & $74.7 \pm 0.3$ & $76.9 \pm 0.0$ & $74.1 \pm 0.0$ & $+0.4$ / $+1.7$ & 21.8 \\
+FedPer             & $78.7 \pm 0.1$ & $75.4 \pm 0.1$ & $77.3 \pm 0.1$ & $74.4 \pm 0.1$ & $+0.8$ / $+2.0$ & 21.2 \\
+MR-MTL             & $78.9 \pm 0.1$ & $76.0 \pm 0.3$ & $77.3 \pm 0.0$ & $74.0 \pm 0.2$ & $+0.7$ / $+1.5$ & 20.8 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+The picture is the reverse of CIFAR-10 (Table~\ref{tab:acs}). Without DP, local-only training is as good as any
+federated mechanism (78.9\%; fine-tuning and MR-MTL tie it), because every state already holds thousands of
+records. Under DP, fine-tuning and FedPer are ahead of local-only training by 0.8\pts\ on the mean (CI 0.2 to 1.4
+and 0.2 to 1.3) and by about 2\pts\ on the worst 10\% of states (1.9 and 2.0\pts), in every seed; MR-MTL and IFCA
+are also ahead, by less (0.7 and 0.4\pts\ on the mean). The reason is that DP costs local-only training more: it loses 2.3\pts\ of mean accuracy
+($78.9 \to 76.6$), while FedPer loses 1.4\pts\ and DP-FedAvg 1.1\pts.
+
+The privacy budget hardly matters here. Accuracy is the same to within 0.1\pts\ at $\varepsilon=8$, 2 and 0.5
+for every mechanism except IFCA (whose worst-10\% accuracy falls to $71.3 \pm 1.6$ at $\varepsilon=0.5$), although
+the noise multiplier rises from 0.73 to 4.15. With states this large, each batch averages thousands of clipped
+gradients, so the added noise is small relative to the signal and the part of DP common to all budgets dominates.
+\note{we did not run a clipping-only control on ACSIncome, so the text should say ``the part common to all budgets''
+rather than ``clipping'' unless we add one (about 7 runs, under 15 minutes).}
+
+Per-FedAvg fails under DP on this dataset: at every budget it predicts the majority class of each state (its
+mean accuracy, 65.2\%, equals the mean share of the majority class across states, and its sex gaps are zero), and
+even without DP it is unstable ($72.8 \pm 4.0$). As on Adult (Section~4.7), personalisation does not reduce the
+demographic-parity gap between sexes: local-only training has the smallest gap under DP (19.6\pts\ against 20.8
+to 21.9\pts\ for the working federated mechanisms).
+\note{Per-FedAvg was not tuned for ACSIncome; check its inner and outer learning rates before blaming the method.}
+
+% ---------------------------------------------------------------------------------------------------------------
+\section*{4.14\quad A stronger membership-inference attack}
+
+The loss-threshold attack of Section~4.6 found no leakage under DP, but it is a weak attack. We therefore ran the
+likelihood-ratio attack (LiRA) of Carlini et al.~\cite{carlini2022membership} in its online form. For each setting we trained
+several models in which every record of every client joins training with probability one half (8 models at
+$\varepsilon \in \{2, 8\}$ and 16 without DP; seed 0, main protocol). Each model is attacked once, with the
+others as shadow models (leave-one-out, global variances), over about 53{,}000 records. Table~\ref{tab:lira}
+reports the area under the ROC curve (AUC) and the true-positive rate at a 1\% false-positive rate, the measure
+Carlini et al.~\cite{carlini2022membership} recommend; a blind guess gives 0.500 and 0.010.
+
+\begin{table}[h]
+\centering\small
+\caption{LiRA on CIFAR-10 (main protocol, seed 0): AUC (mean $\pm$ SD over attacked models) and true-positive
+rate at 1\% false-positive rate (TPR@1\%). A blind guess gives 0.500 and 0.010.}
+\label{tab:lira}
+\resizebox{\textwidth}{!}{\begin{tabular}{lcccccc}
+\toprule
+ & \multicolumn{2}{c}{No DP} & \multicolumn{2}{c}{$\varepsilon=8$} & \multicolumn{2}{c}{$\varepsilon=2$} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Model attacked & AUC & TPR@1\% & AUC & TPR@1\% & AUC & TPR@1\% \\
+\midrule
+DP-FedAvg (global) & $0.504 \pm 0.002$ & 0.010 & $0.500 \pm 0.002$ & 0.010 & $0.500 \pm 0.002$ & 0.010 \\
+Fine-tuning        & $0.503 \pm 0.003$ & 0.011 & $0.502 \pm 0.003$ & 0.010 & $0.501 \pm 0.001$ & 0.010 \\
+Local only         & $0.525 \pm 0.003$ & 0.014 & $0.502 \pm 0.001$ & 0.010 & $0.500 \pm 0.001$ & 0.010 \\
+FedPer             & $0.510 \pm 0.003$ & 0.012 & $0.500 \pm 0.001$ & 0.009 & $0.501 \pm 0.002$ & 0.010 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+At $\varepsilon \le 8$, LiRA does no better than a blind guess against any mechanism (AUC 0.500 to 0.502,
+TPR@1\% 0.009 to 0.010). Without DP it separates the mechanisms in the same order as the loss attack:
+local-only models leak most (AUC 0.525, TPR@1\% 0.014, 1.4 times the blind rate), then FedPer (0.510), with the
+global and fine-tuned models close to chance (0.504 and 0.503). The leakage without DP is small because the models
+train for only 40 rounds and fit their training data loosely; the loss attack found much more after 200 rounds
+(AUC 0.660 for local-only training, Section~4.6). DP at $\varepsilon \le 8$ removes the measurable leakage for
+every mechanism, so on this evidence the choice between mechanisms does not change the empirical privacy.
+\note{a reviewer may ask for LiRA on the 200-round non-private models, where there is real leakage to remove. That
+needs 16 runs of 200 rounds (about 9 GPU-hours).}
+
+\bibliographystyle{plain}
+\bibliography{../paper/refs}
+\end{document}

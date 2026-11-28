@@ -438,6 +438,49 @@ def fig_sync(eps0, dataset="cifar10"):
     save(fig, "sync_frequency")
 
 
+def fig_wp3_map():
+    """WP3: mechanism minus local-only training (mean accuracy, points) over label skew alpha x clients K, main
+    settings, seed 0, partition 42; rows FedPer and fine-tuning, columns no DP / eps 2 / eps 0.5. Diverging colours
+    centred on 0 (green: federation pays); every cell is also labelled with its value; grey = no feasible partition."""
+    p = RESULTS / "wp3_map.csv"
+    if not p.exists():
+        return print("  skip wp3 map (run scripts/wp3_map.py)")
+    w = pd.read_csv(p)
+    w = w[(w.setting == "main") & (w.partition_seed == 42)]
+    epss = [e for e in (math.inf, 2.0, 0.5) if (w.eps == e).any() and w[w.eps == e].K.nunique() > 1]
+    if not epss:
+        return print("  skip wp3 map (no grid yet)")
+    from matplotlib.colors import TwoSlopeNorm
+
+    views = [("fedper", "FedPer"), ("finetune", "Fine-tuning")]
+    fig, axes = plt.subplots(len(views), len(epss), figsize=(DBL, 2.35 * len(views)), squeeze=False)
+    norm = TwoSlopeNorm(vcenter=0.0, vmin=-9.0, vmax=9.0)
+    cmap = plt.get_cmap("PiYG").copy()
+    cmap.set_bad("#e6e6e6")
+    im = None
+    for i, (view, vname) in enumerate(views):
+        for j, eps in enumerate(epss):
+            ax = axes[i][j]
+            g = w[w.eps == eps].pivot_table(index="alpha", columns="K", values=f"mean_{view}_minus_local")
+            g = g.reindex(index=sorted(w.alpha.unique()), columns=sorted(w.K.unique()))
+            im = ax.imshow(np.ma.masked_invalid(g.values), cmap=cmap, norm=norm, aspect="auto", origin="lower")
+            for (r, c), v in np.ndenumerate(g.values):
+                ax.text(c, r, "–" if np.isnan(v) else f"{v:+.1f}", ha="center", va="center", fontsize=7,
+                        color=INK2 if np.isnan(v) or abs(v) < 6 else "white")
+            ax.set_xticks(range(g.shape[1]), [str(k) for k in g.columns])
+            ax.set_yticks(range(g.shape[0]), [f"{a:g}" for a in g.index])
+            ax.grid(False)
+            if i == len(views) - 1:
+                ax.set_xlabel("number of clients K")
+            if j == 0:
+                ax.set_ylabel(f"{vname}\nlabel skew α (low = strong)")
+            if i == 0:
+                ax.set_title("no DP" if np.isinf(eps) else f"ε = {eps:g}")
+    cb = fig.colorbar(im, ax=axes, shrink=0.85, pad=0.02)
+    cb.set_label("minus local-only training (pts)")
+    save(fig, "wp3_map")
+
+
 def fig_gain_boxes(runs, eps0, dataset="cifar10", alpha=0.3):
     """Per-client personalisation gain at eps0, pooled over seeds (needs per-client accuracies)."""
     from aggregate import load_rows  # per-client arrays live in the run JSONs
