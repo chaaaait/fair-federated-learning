@@ -73,6 +73,29 @@ def lira_scores(ctx: Ctx, views: dict) -> dict:
     return out
 
 
+DIAG_FIELDS = ("frac_clipped", "mean_grad_norm", "cos_clipped_raw", "norm_ratio")
+
+
+def summarise_clip_diag(diag: dict, bins: int = 10) -> dict:
+    """clip_diag runs: per-client means of the clipping statistics over `bins` equal stretches of training (in query
+    order). frac_clipped = share of per-example gradients clipped; mean_grad_norm = their mean norm before clipping;
+    cos_clipped_raw / norm_ratio = cosine and norm ratio of the clipped against the unclipped batch sum."""
+    per = {}
+    for cid, rows in diag.items():
+        if not rows:
+            continue
+        a = np.asarray(rows, dtype=float)[:, 1:]  # drop the batch size
+        parts = np.array_split(a, min(bins, len(a)))
+        per[str(cid)] = {f: [round(float(p[:, j].mean()), 5) for p in parts] for j, f in enumerate(DIAG_FIELDS)}
+    overall = {}
+    if per:
+        nb = min(len(v[DIAG_FIELDS[0]]) for v in per.values())
+        overall = {f: [round(float(np.mean([v[f][b] for v in per.values()])), 5) for b in range(nb)]
+                   for f in DIAG_FIELDS}
+    return {"bins": bins, "fields": list(DIAG_FIELDS), "per_client": per, "overall": overall,
+            "queries_per_client": int(np.median([len(r) for r in diag.values()])) if diag else 0}
+
+
 def run_experiment(cfg: dict, log=print) -> dict:
     t0 = time.perf_counter()
     if cfg.get("shadow_seed") is not None:  # LiRA shadow runs differ in initialisation and noise as well as membership
@@ -99,6 +122,7 @@ def run_experiment(cfg: dict, log=print) -> dict:
     gen = torch.Generator(device=device)
     gen.manual_seed(int(cfg["seed"]) * 7919 + 17)
     engine = GradEngine(model, cfg["grad_backend"], cfg["max_physical_batch"])
+    engine.track = bool(cfg.get("clip_diag")) and (eps is not None or bool(cfg.get("clip_only")))
     ctx = Ctx(cfg, data, model, engine, device, sigma, gen, log=log)
     log(f"[run] {cfg['dataset']} {cfg['method']}/{cfg['aggregation']} eps={eps_tag(eps)} seed={cfg['seed']} "
         f"sigma={sigma:.3f}{' (clip only)' if ctx.clip_only else ''} queries/client={t_grad}+{t_loss} "
@@ -143,6 +167,8 @@ def run_experiment(cfg: dict, log=print) -> dict:
         },
         "versions": versions(),
     }
+    if engine.track:
+        result["clip_diag"] = summarise_clip_diag(ctx.diag)
     if cfg.get("shadow_seed") is not None:
         result["lira_arrays"] = lira_scores(ctx, views)
     for name, v in out_views.items():

@@ -646,3 +646,110 @@ blocks:
       - {method: fedper, clip_only: true}
       - {method: perfedavg, clip_only: true}
       - {method: ifca, clip_only: true}
+
+  # ---- Level 3 review, 7 Dec 2026 (level3_review_and_plan.md), night 1 ---------------------------------------------
+  - name: Q46            # C3: close the WP1 tuning-grid edges (CIFAR-10, eps0, seed 0; picked on validation by select_wp1.py)
+    dataset: cifar10
+    eps: [eps0]
+    seeds: [0]
+    runs:
+      - {method: fedavg, rounds: 800, local_steps: 1, eval_every: 100, ft_fraction: 0.75}   # fine-tuning share 75% / 90%
+      - {method: fedavg, rounds: 800, local_steps: 1, eval_every: 100, ft_fraction: 0.9}
+      - {method: fedavg, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.1, ft_fraction: 0.5}
+      - {method: fedavg, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.1, ft_fraction: 0.75}
+      - {method: fedavg, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.4}       # DP-FedAvg S1 above its pick
+      - {method: fedper, rounds: 160, local_steps: 5, eval_every: 40, lr_local: 0.2}        # FedPer S5 above its pick
+      - {method: ifca, ifca_k: 10}
+      - {method: perfedavg, perfedavg_meta_steps: 40}
+      - {method: perfedavg, perfedavg_meta_steps: 20, perfedavg_alpha: 0.06, perfedavg_beta: 0.1}
+      - {method: perfedavg, perfedavg_meta_steps: 20, perfedavg_alpha: 0.12, perfedavg_beta: 0.2}
+      - {method: mrmtl, lr_local: 0.1, mrmtl_lambda: 0.01}                                  # MR-MTL at local's tuned rate
+      - {method: mrmtl, lr_local: 0.1, mrmtl_lambda: 0.1}
+      - {method: mrmtl, rounds: 160, local_steps: 5, eval_every: 40, lr_local: 0.1, mrmtl_lambda: 0.1}
+
+  - name: Q47            # C2: is the clipping cost a too-small step? clipping only and no DP at larger rates (CIFAR-10,
+    dataset: cifar10     # seed 0; eta 0.05 exists for seeds 0-2 in Q12/Q30/Q31)
+    eps: [inf]
+    seeds: [0]
+    runs:
+      - {method: local, lr_local: 0.1, clip_only: true}
+      - {method: local, lr_local: 0.2, clip_only: true}
+      - {method: local, lr_local: 0.4, clip_only: true}
+      - {method: local, lr_local: 0.1}
+      - {method: local, lr_local: 0.2}
+      - {method: local, lr_local: 0.4}
+      - {method: fedper, rounds: 160, local_steps: 5, eval_every: 40, lr_local: 0.1, clip_only: true}
+      - {method: fedper, rounds: 160, local_steps: 5, eval_every: 40, lr_local: 0.2, clip_only: true}
+      - {method: fedper, rounds: 160, local_steps: 5, eval_every: 40, lr_local: 0.4, clip_only: true}
+      - {method: fedper, rounds: 160, local_steps: 5, eval_every: 40, lr_local: 0.1}
+      - {method: fedper, rounds: 160, local_steps: 5, eval_every: 40, lr_local: 0.2}
+      - {method: fedper, rounds: 160, local_steps: 5, eval_every: 40, lr_local: 0.4}
+      - {method: fedavg, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.1, clip_only: true}
+      - {method: fedavg, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.2, clip_only: true}
+      - {method: fedavg, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.4, clip_only: true}
+      - {method: fedavg, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.1}
+      - {method: fedavg, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.2}
+      - {method: fedavg, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.4}
+
+  - name: Q47b           # C2/M4: ACSIncome learning rates (every mechanism ran at eta 0.1) and Per-FedAvg step sizes
+    dataset: acsincome   # (alpha 0.03 / beta 0.05 so far); eps2 and no DP, seed 0
+    eps: [inf, eps0]
+    seeds: [0]
+    runs:
+      - {method: local, lr_local: 0.2}
+      - {method: local, lr_local: 0.4}
+      - {method: local, lr_local: 0.8}
+      - {method: fedper, lr_local: 0.2}
+      - {method: fedper, lr_local: 0.4}
+      - {method: fedper, lr_local: 0.8}
+      - {method: fedavg, lr_local: 0.2}
+      - {method: fedavg, lr_local: 0.4}
+      - {method: fedavg, lr_local: 0.8}
+      - {method: ifca, lr_local: 0.2}
+      - {method: ifca, lr_local: 0.4}
+      - {method: ifca, lr_local: 0.8}
+      - {method: mrmtl, lr_local: 0.2, mrmtl_lambda: 0.01}
+      - {method: mrmtl, lr_local: 0.4, mrmtl_lambda: 0.01}
+      - {method: mrmtl, lr_local: 0.8, mrmtl_lambda: 0.01}
+      - {method: mrmtl, lr_local: 0.2, mrmtl_lambda: 0.1}
+      - {method: mrmtl, lr_local: 0.4, mrmtl_lambda: 0.1}
+      - {method: mrmtl, lr_local: 0.8, mrmtl_lambda: 0.1}
+      - {method: perfedavg, perfedavg_alpha: 0.1, perfedavg_beta: 0.1}
+      - {method: perfedavg, perfedavg_alpha: 0.1, perfedavg_beta: 0.2}
+      - {method: perfedavg, perfedavg_alpha: 0.2, perfedavg_beta: 0.4}
+
+  - name: Q47c           # C2: ACSIncome clipping only at the larger rates (eta 0.1 is Q45)
+    dataset: acsincome
+    eps: [inf]
+    seeds: [0]
+    runs:
+      - {method: local, lr_local: 0.2, clip_only: true}
+      - {method: local, lr_local: 0.4, clip_only: true}
+      - {method: local, lr_local: 0.8, clip_only: true}
+      - {method: fedper, lr_local: 0.2, clip_only: true}
+      - {method: fedper, lr_local: 0.4, clip_only: true}
+      - {method: fedper, lr_local: 0.8, clip_only: true}
+      - {method: fedavg, lr_local: 0.2, clip_only: true}
+      - {method: fedavg, lr_local: 0.4, clip_only: true}
+      - {method: fedavg, lr_local: 0.8, clip_only: true}
+
+  - name: Q47d           # C2: clipping diagnostic (share of gradients clipped, how much clipping shrinks and turns the
+    dataset: cifar10     # batch gradient), CIFAR-10 eps0 seed 0, tuned and main settings; measurement only (tag diag)
+    eps: [eps0]
+    seeds: [0]
+    runs:
+      - {method: local, lr_local: 0.1, clip_diag: true, tag: diag}
+      - {method: fedper, rounds: 160, local_steps: 5, eval_every: 40, lr_local: 0.1, clip_diag: true, tag: diag}
+      - {method: fedavg, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.2, clip_diag: true, tag: diag}
+      - {method: local, clip_diag: true, tag: diag}
+      - {method: fedper, clip_diag: true, tag: diag}
+      - {method: fedavg, clip_diag: true, tag: diag}
+
+  - name: Q47e           # C2: the same diagnostic on ACSIncome (eta 0.1, eps0, seed 0)
+    dataset: acsincome
+    eps: [eps0]
+    seeds: [0]
+    runs:
+      - {method: local, clip_diag: true, tag: diag}
+      - {method: fedper, clip_diag: true, tag: diag}
+      - {method: fedavg, clip_diag: true, tag: diag}

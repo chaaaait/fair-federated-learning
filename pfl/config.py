@@ -50,6 +50,7 @@ DEFAULTS = {
     "loss_noise_ratio": 30.0,        # noise multiplier of private loss reports = ratio x sigma
     "loss_clip": 3.0,                # per-record loss clip for private loss reports
     "clip_only": False,              # control (eps = inf): clip and Poisson-sample as in DP-SGD, add no noise
+    "clip_diag": False,              # diagnostic only: record how much clipping shrinks and turns each batch gradient
     "shadow_seed": None,             # LiRA audit: train each client on a random half of its train+test records
     "tag": None,                     # label only: gives a rerun its own run ID (training ignores it)
     "grad_backend": "opacus",        # opacus | functorch

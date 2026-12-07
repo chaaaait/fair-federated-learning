@@ -50,14 +50,18 @@ class Ctx:
         self.round_times: list[float] = []
         self.curves = {"round": [], "val_mean": [], "val_worst10": []}
         self.qcount = {c.cid: {"grad": 0, "loss": 0} for c in self.clients}
+        self.diag = {c.cid: [] for c in self.clients}  # clip_diag runs: per-query clipping statistics
         self.sw = Stopwatch(device)
 
     # -- private queries ------------------------------------------------------------------
     def grad_query(self, client):
         self.qcount[client.cid]["grad"] += 1
         if self.private or self.clip_only:  # clip_only: sigma = 0, so private_grad clips but adds no noise
-            return self.engine.private_grad(client.x_tr, client.y_tr, self.data.prep, self.q,
-                                            self.sigma, self.C, self.gen)
+            g = self.engine.private_grad(client.x_tr, client.y_tr, self.data.prep, self.q,
+                                         self.sigma, self.C, self.gen)
+            if self.engine.track and self.engine.last_stats is not None:
+                self.diag[client.cid].append(self.engine.last_stats)
+            return g
         return self.engine.plain_grad(client.x_tr, client.y_tr, self.data.prep, self.q, self.gen)
 
     def train(self, vec, client, steps: int, lr: float):

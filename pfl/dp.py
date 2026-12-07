@@ -73,6 +73,9 @@ class GradEngine:
         self.P = sum(p.numel() for p in self.params)
         self.backend = backend
         self.max_physical_batch = max_physical_batch
+        # clip_diag runs: statistics of the last private query (measurement only; training is unchanged)
+        self.track = False
+        self.last_stats = None
         self.gsm = None
         if backend == "opacus":
             from opacus import GradSampleModule
@@ -129,16 +132,33 @@ class GradEngine:
 
     # -- queries ---------------------------------------------------------------------------
     def private_grad(self, x, y, prep, q: float, sigma: float, clip: float, gen: torch.Generator) -> torch.Tensor:
-        """One noisy gradient query. Always returns a vector (noise only if the batch is empty)."""
+        """One noisy gradient query. Always returns a vector (noise only if the batch is empty).
+
+        With `self.track` set (clip_diag runs) it also stores, before the noise is added, the batch size, the share of
+        per-example gradients that were clipped, their mean norm, and the cosine and norm ratio between the clipped
+        and the unclipped batch sum. These extra numbers use no randomness, so training is unchanged."""
         n = y.shape[0]
         idx = self.poisson_indices(n, q, gen, y.device)
         total = torch.zeros(self.P, device=y.device)
+        raw = torch.zeros(self.P, device=y.device) if self.track else None
+        n_clipped, norm_sum = 0, 0.0
         for chunk in idx.split(self.max_physical_batch):
             if chunk.numel() == 0:  # empty Poisson batch: the query is noise only
                 continue
             g = self.per_sample_grads(prep(x[chunk]), y[chunk])
-            factor = (clip / (g.norm(dim=1) + 1e-6)).clamp(max=1.0)
+            norms = g.norm(dim=1)
+            factor = (clip / (norms + 1e-6)).clamp(max=1.0)
             total += (factor.unsqueeze(1) * g).sum(dim=0)
+            if self.track:
+                raw += g.sum(dim=0)
+                n_clipped += int((factor < 1.0).sum().item())
+                norm_sum += float(norms.sum().item())
+        if self.track:
+            m = int(idx.numel())
+            self.last_stats = None if m == 0 else (
+                m, n_clipped / m, norm_sum / m,
+                float(F.cosine_similarity(total, raw, dim=0, eps=1e-12).item()),
+                float(total.norm().item() / max(raw.norm().item(), 1e-12)))
         if sigma > 0:
             total += torch.randn(self.P, generator=gen, device=y.device) * (sigma * clip)
         return total / max(q * n, 1e-12)

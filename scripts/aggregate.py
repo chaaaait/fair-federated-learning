@@ -93,6 +93,12 @@ def variant_of(cfg: dict) -> str:
         parts.append(f"ft{float(cfg['ft_fraction']):g}")
     if cfg["method"] == "mrmtl":
         parts.append(f"lam{float(cfg['mrmtl_lambda']):g}")
+    if cfg["method"] == "perfedavg" and float(cfg["perfedavg_alpha"]) != float(d["perfedavg_alpha"]):
+        parts.append(f"pa{float(cfg['perfedavg_alpha']):g}")
+    if cfg["method"] == "perfedavg" and float(cfg["perfedavg_beta"]) != float(d["perfedavg_beta"]):
+        parts.append(f"pb{float(cfg['perfedavg_beta']):g}")
+    if float(cfg["delta"]) != float(d["delta"]):
+        parts.append(f"d{float(cfg['delta']):g}")
     if cfg.get("tag"):  # reruns with their own ID (e.g. "val": seed-0 reruns that record per-view validation)
         parts.append(str(cfg["tag"]))
     return "-".join(parts)

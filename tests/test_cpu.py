@@ -120,6 +120,24 @@ def test_clip_only():
     print("  ok clip-only control")
 
 
+def test_clip_diag():
+    """The clipping diagnostic only measures: with the same seed the trained models are identical with and without
+    it, and its statistics are in range (private and clipping-only runs)."""
+    for method, eps, extra in (("local", 4.0, {}), ("fedper", 4.0, {}), ("fedavg", None, {"clip_only": True})):
+        a = run_experiment(_cfg(method=method, epsilon=eps, clip_diag=True, **extra), log=QUIET)
+        b = run_experiment(_cfg(method=method, epsilon=eps, **extra), log=QUIET)
+        for view in a["views"]:
+            assert a["views"][view]["acc_test"] == b["views"][view]["acc_test"], (method, view)
+        d = a["clip_diag"]
+        assert "clip_diag" not in b and d["per_client"], method
+        assert all(0.0 <= v <= 1.0 for v in d["overall"]["frac_clipped"]), d["overall"]
+        assert all(-1.0 - 1e-6 <= v <= 1.0 + 1e-6 for v in d["overall"]["cos_clipped_raw"]), d["overall"]
+        assert all(math.isfinite(v) and v >= 0.0 for v in d["overall"]["norm_ratio"]), d["overall"]
+    p = run_experiment(_cfg(method="local", epsilon=None, clip_diag=True), log=QUIET)
+    assert "clip_diag" not in p  # plain SGD has no clipping to measure
+    print(f"  ok clipping diagnostic (measures only); last run: frac clipped {d['overall']['frac_clipped']}")
+
+
 def test_query_schedule_options():
     cfg = _cfg(method="perfedavg", perfedavg_meta_steps=5)
     assert query_schedule(cfg) == (2 * 5 * cfg["rounds"] + cfg["perfedavg_adapt_steps"], 0)
@@ -163,6 +181,10 @@ def test_run_ids_and_auto_lambda():
     assert lo({"method": "ifca", "ifca_k": 2}) == "ifca-k2"
     assert lo({"method": "mrmtl", "mrmtl_lambda": 0.1}) == "mrmtl-lam0.1"
     assert lo({"method": "mrmtl", "mrmtl_lambda": "auto"}) == "mrmtl-lamauto"
+    assert lo({"method": "perfedavg", "perfedavg_meta_steps": 20, "perfedavg_alpha": 0.06,
+               "perfedavg_beta": 0.1}) == "perfedavg-ms20-pa0.06-pb0.1"
+    assert lo({"method": "local", "delta": 1e-6}) == "local-d1e-06"
+    assert lo({"method": "local", "lr_local": 0.1, "clip_diag": True, "tag": "diag"}) == "local-lr0.1-diag"
 
     queue = tmp / "q.yaml"
     queue.write_text("eps0: 2.0\nseeds: [0]\nmrmtl_grid: [0.1, 1]\nmrmtl_select_seeds: [0]\nblocks:\n"
@@ -185,7 +207,8 @@ def test_run_ids_and_auto_lambda():
 
 if __name__ == "__main__":
     for fn in (test_accountant, test_backends_agree, test_methods_private_and_nonprivate, test_tabular_group_metrics,
-               test_mrmtl_lambda0_is_local, test_clip_only, test_query_schedule_options, test_run_ids_and_auto_lambda):
+               test_mrmtl_lambda0_is_local, test_clip_only, test_clip_diag, test_query_schedule_options,
+               test_run_ids_and_auto_lambda):
         t = time.perf_counter()
         fn()
         print(f"PASS {fn.__name__} ({time.perf_counter() - t:.1f}s)")

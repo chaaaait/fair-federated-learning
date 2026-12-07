@@ -42,7 +42,8 @@ def candidate_rows(eps0: float) -> list[dict]:
                 or float(cfg["dirichlet_alpha"]) != float(d["dirichlet_alpha"])
                 or int(cfg["num_clients"]) != int(d["num_clients"])
                 or int(cfg["partition_seed"]) != int(d["partition_seed"])
-                or cfg.get("clip_only") or cfg.get("shadow_seed") is not None
+                or cfg.get("clip_only") or cfg.get("shadow_seed") is not None or cfg.get("clip_diag")
+                or float(cfg["delta"]) != float(d["delta"])
                 or float(cfg["sample_rate"]) != float(d["sample_rate"])
                 or float(cfg["clip_norm"]) != float(d["clip_norm"])
                 or int(cfg["rounds"]) * int(cfg["local_steps"]) != budget):
@@ -55,11 +56,14 @@ def candidate_rows(eps0: float) -> list[dict]:
                 val, val_w, src = r["curves"]["val_mean"][-1], r["curves"]["val_worst10"][-1], "curve"
             else:
                 val, val_w, src = np.nan, np.nan, "none"
-            ms = cfg.get("perfedavg_meta_steps") or (S // 2) if cfg["method"] == "perfedavg" else np.nan
+            pfa = cfg["method"] == "perfedavg"
+            ms = cfg.get("perfedavg_meta_steps") or (S // 2) if pfa else np.nan
             rows.append({
                 "view": view, "R": R, "S": S, "lr": float(cfg["lr_local"]),
                 "ft": float(cfg["ft_fraction"]) if view == "finetune" else np.nan,
                 "ms": ms,
+                "pa": float(cfg["perfedavg_alpha"]) if pfa else np.nan,
+                "pb": float(cfg["perfedavg_beta"]) if pfa else np.nan,
                 "k": int(cfg["ifca_k"]) if cfg["method"] == "ifca" else np.nan,
                 "lam": float(cfg["mrmtl_lambda"]) if cfg["method"] == "mrmtl" else np.nan,
                 "val_mean": val, "val_worst10": val_w, "val_source": src,
@@ -77,7 +81,7 @@ def main():
         return
     d = defaults(DATASET)
     lam0 = mrmtl_choice(DATASET, float(d["dirichlet_alpha"]), eps0)
-    keys = ["view", "R", "S", "lr", "ft", "ms", "k", "lam"]
+    keys = ["view", "R", "S", "lr", "ft", "ms", "pa", "pb", "k", "lam"]
     scored = df[df.val_source != "none"]
     agg = (scored.groupby(keys, dropna=False)
            .agg(val_mean=("val_mean", "mean"), val_worst10=("val_worst10", "mean"),
@@ -88,6 +92,8 @@ def main():
     main_ = ((agg.R == int(d["rounds"])) & (agg.S == int(d["local_steps"])) & (agg.lr == float(d["lr_local"]))
              & (agg.ft.isna() | (agg.ft == float(d["ft_fraction"])))
              & (agg.ms.isna() | (agg.ms == int(d["local_steps"]) // 2))
+             & (agg.pa.isna() | (agg.pa == float(d["perfedavg_alpha"])))
+             & (agg.pb.isna() | (agg.pb == float(d["perfedavg_beta"])))
              & (agg.k.isna() | (agg.k == int(d["ifca_k"])))
              & (agg.lam.isna() | (agg.lam == (lam0 if lam0 is not None else np.nan))))
     agg["main_protocol"] = main_
@@ -102,7 +108,7 @@ def main():
         print(f"\n{view}  ({len(g)} candidates)")
         for _, x in g.iterrows():
             cfg = f"R{x.R}-S{x.S} lr{x.lr:g}" + "".join(
-                f" {n}{x[n]:g}" for n in ("ft", "ms", "k", "lam") if not pd.isna(x[n]))
+                f" {n}{x[n]:g}" for n in ("ft", "ms", "pa", "pb", "k", "lam") if not pd.isna(x[n]))
             flag = ("PICK " if x.picked else "     ") + ("main" if x.main_protocol else "    ")
             print(f"  {flag}  {cfg:<28} val {x.val_mean:.3f}/{x.val_worst10:.3f}  "
                   f"test {x.test_mean:.3f}/{x.test_worst10:.3f}  n={x.n_runs} ({x.val_source})")
@@ -111,7 +117,7 @@ def main():
               "(their configurations were rerun in Q38)")
     change = agg[agg.picked & ~agg.main_protocol]
     print("\nstage 2 (5 seeds) needed for:", ", ".join(
-        f"{x.view}: R{x.R}-S{x.S} lr{x.lr:g}" + "".join(f" {n}{x[n]:g}" for n in ("ft", "ms", "k", "lam")
+        f"{x.view}: R{x.R}-S{x.S} lr{x.lr:g}" + "".join(f" {n}{x[n]:g}" for n in ("ft", "ms", "pa", "pb", "k", "lam")
                                                         if not pd.isna(x[n]))
         for _, x in change.iterrows()) or "none")
     print("wrote", RESULTS / "wp1_selection.csv")
