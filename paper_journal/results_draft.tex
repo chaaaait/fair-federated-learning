@@ -132,12 +132,14 @@ Without DP, FedPer is ahead of local-only training in every cell with $\alpha_{\
 7.8\pts), and by more as the skew weakens. DP shrinks this region sharply. At $\varepsilon=2$, FedPer is ahead only
 for mild skew ($\alpha_{\mathrm{Dir}} \ge 1$) with 20 or 40 clients (+1.3 to +4.5\pts) and with 10 clients at
 $\alpha_{\mathrm{Dir}}=10$ (+1.4\pts); with strong skew it is behind at every $K$ ($-1.0$ to $-4.7\pts$), and with
-80 clients it is behind even for mild skew ($-2.7$ and $-3.1\pts$). At $\varepsilon=0.5$ it is behind in all but
-one cell, by up to 8.8\pts\ with 40 or 80 clients. Fine-tuning follows the same pattern with smaller swings
+80 clients it is behind even for mild skew ($-2.7$ and $-3.1\pts$). Under strong skew its deficit shrinks as
+clients are added ($-4.7$, $-2.5$ and $-1.0\pts$ with 10, 20 and 40 clients). At $\varepsilon=0.5$ it is behind in
+all but one cell, by up to 8.8\pts\ with 40 or 80 clients. Fine-tuning follows the same pattern with smaller swings
 ($-5.5$ to $+2.7\pts$ at $\varepsilon=2$).
-\note{the plan expected more, smaller clients to favour federation. The map shows the opposite under DP: at
-80 clients each client holds a quarter of the data it holds with 20 clients, and every mechanism is weak (local-only training reaches
-16.7\% at $\alpha_{\mathrm{Dir}}=10$, $\varepsilon=2$). Worth a sentence in the Discussion.}
+\note{correction (7 Dec): the earlier note said the map contradicts the expectation that more, smaller clients
+favour federation. That holds only at 80 clients and at $\varepsilon=0.5$; at $\varepsilon=2$ the strong-skew deficit
+shrinks from 10 to 40 clients, and for mild skew the sign changes twice along $K$. Each cell is one seed, so the
+text should not claim a trend in $K$ unless the decisive cells get more seeds.}
 
 Two checks support the base cell. Over three independent partitions ($\alpha_{\mathrm{Dir}}=0.3$, 20 clients),
 FedPer minus local-only training is $-2.5$, $-2.4$ and $-1.6\pts$ at $\varepsilon=2$ and $+0.8$, $+2.0$ and
@@ -215,17 +217,26 @@ are also ahead, by less (0.7 and 0.4\pts\ on the mean). The reason is that DP co
 
 The privacy budget hardly matters here. Accuracy is the same to within 0.1\pts\ at $\varepsilon=8$, 2 and 0.5
 for every mechanism except IFCA (whose worst-10\% accuracy falls to $71.3 \pm 1.6$ at $\varepsilon=0.5$), although
-the noise multiplier rises from 0.73 to 4.15. With states this large, each batch averages thousands of clipped
-gradients, so the added noise is small relative to the signal and the part of DP common to all budgets dominates.
-\note{we did not run a clipping-only control on ACSIncome, so the text should say ``the part common to all budgets''
-rather than ``clipping'' unless we add one (about 7 runs, under 15 minutes).}
+the noise multiplier rises from 0.73 to 4.15. A clipping-only control (per-example clipping and Poisson batches
+as in DP-SGD, without noise; three seeds) shows that this common part is clipping. It reproduces the accuracy at
+$\varepsilon=2$ to within 0.1\pts\ for every mechanism except IFCA (0.4\pts), and it costs local-only training
+2.3\pts\ (CI 2.0 to 2.7) against 1.1 to 1.5\pts\ for DP-FedAvg, fine-tuning, IFCA and FedPer. Under clipping alone,
+FedPer is already ahead of local-only training by 0.8\pts\ on the mean and 2.2\pts\ on the worst 10\% of states.
+With states this large, each batch averages thousands of clipped gradients, so the added noise is small relative to
+the signal.
+\note{every mechanism uses $\eta=0.1$ on ACSIncome. Before writing that clipping hurts local-only training more,
+check that this is not under-training that a larger learning rate would remove: clipping-only, $\varepsilon=2$ and
+no-DP runs at $\eta \in \{0.2, 0.4, 0.8\}$ for local-only training, FedPer and DP-FedAvg (under an hour).}
 
-Per-FedAvg fails under DP on this dataset: at every budget it predicts the majority class of each state (its
+Per-FedAvg fails on this dataset: at every budget it predicts the majority class of each state (its
 mean accuracy, 65.2\%, equals the mean share of the majority class across states, and its sex gaps are zero), and
-even without DP it is unstable ($72.8 \pm 4.0$). As on Adult (Section~4.7), personalisation does not reduce the
+even without DP it is unstable ($72.8 \pm 4.0$). It collapses in the same way with clipping alone (65.2\%), so the
+cause is clipping, not noise; its step sizes ($\alpha=0.03$, $\beta=0.05$) are also smaller than the $\eta=0.1$ of
+the other mechanisms. As on Adult (Section~4.7), personalisation does not reduce the
 demographic-parity gap between sexes: local-only training has the smallest gap under DP (19.6\pts\ against 20.8
 to 21.9\pts\ for the working federated mechanisms).
-\note{Per-FedAvg was not tuned for ACSIncome; check its inner and outer learning rates before blaming the method.}
+\note{Per-FedAvg was not tuned for ACSIncome; check its inner and outer learning rates before blaming the method
+(six short runs).}
 
 % ---------------------------------------------------------------------------------------------------------------
 \section*{4.14\quad A stronger membership-inference attack}

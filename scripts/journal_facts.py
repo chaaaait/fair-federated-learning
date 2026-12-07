@@ -147,6 +147,17 @@ def section_acs():
             extra = f" sigma {np.mean(sig):.2f}" if sig else ""
             say(f"{name:<20} mean {ms(m)} worst10 {ms(w)} | minus local: mean {paired(m, lm)}; worst10 "
                 f"{paired(w, lw)} | sex DP gap {np.mean(dpg):.1f} EO gap {np.mean(eog):.1f}{extra}")
+    say("-- clipping only (Q45: C = 1, Poisson batches, no noise) against eps 2 and no DP --")
+    clip = {"DP-FedAvg": ("fedavg", "fedavg"), "Fine-tuning": ("fedavg", "finetune"), "Local only": ("local", "local"),
+            "Per-FedAvg": ("perfedavg", "perfedavg"), "IFCA": ("ifca", "ifca"), "FedPer": ("fedper", "fedper")}
+    lc = vals("acsincome", "local-clip", "inf", "local", S3)
+    lcw = vals("acsincome", "local-clip", "inf", "local", S3, "worst10")
+    for name, (l, v) in clip.items():
+        c, cw = vals("acsincome", f"{l}-clip", "inf", v, S3), vals("acsincome", f"{l}-clip", "inf", v, S3, "worst10")
+        dp, nd = vals("acsincome", l, "2", v, S3), vals("acsincome", l, "inf", v, S3)
+        say(f"{name:<12} clip only mean {ms(c)} worst10 {ms(cw)} | noise cost (clip - eps2) {paired(c, dp)} | "
+            f"clipping cost (noDP - clip) {paired(nd, c)} | minus local-clip: mean {paired(c, lc)}; worst10 "
+            f"{paired(cw, lcw)}")
     r = run("acsincome", "perfedavg", "2", 0)
     d = r["data"]
     pos = sum(c["n_test"] * c["positive_rate"] for c in d["clients"]) / sum(c["n_test"] for c in d["clients"])
