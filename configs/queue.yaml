@@ -789,7 +789,29 @@ blocks:
       - {method: perfedavg, perfedavg_alpha: 0.4, perfedavg_beta: 0.8}
       - {method: perfedavg, perfedavg_alpha: 0.8, perfedavg_beta: 1.6}
 
-  - name: Q48d           # CIFAR-10 eps2: grid edges left after Q46 (each pick needs both neighbours on every axis)
+  # Added 8 Dec 22:50, after Q48a-c (placed here so it runs before the CIFAR blocks): picks still at the grid top.
+  - name: Q48j           # ACSIncome eps2: FedPer, DP-FedAvg, IFCA (eta 3.2) and Per-FedAvg (0.8, 1.6) at the top; MR-MTL lambda neighbours
+    dataset: acsincome
+    eps: [eps0]
+    seeds: [0]
+    runs:
+      - {method: fedper, lr_local: 6.4}
+      - {method: fedavg, lr_local: 6.4}
+      - {method: ifca, lr_local: 6.4}
+      - {method: perfedavg, perfedavg_alpha: 1.6, perfedavg_beta: 3.2}
+      - {method: mrmtl, lr_local: 1.6, mrmtl_lambda: 0.1}
+      - {method: mrmtl, lr_local: 1.6, mrmtl_lambda: 0.001}
+
+  - name: Q48k           # ACSIncome no DP: DP-FedAvg and IFCA at the top (eta 1.6); MR-MTL lambda towards local
+    dataset: acsincome
+    eps: [inf]
+    seeds: [0]
+    runs:
+      - {method: fedavg, lr_local: 3.2}
+      - {method: ifca, lr_local: 3.2}
+      - {method: mrmtl, lr_local: 0.2, mrmtl_lambda: 0.001}
+
+  - name: Q48d          # CIFAR-10 eps2: grid edges left after Q46 (each pick needs both neighbours on every axis)
     dataset: cifar10
     eps: [eps0]
     seeds: [0]
