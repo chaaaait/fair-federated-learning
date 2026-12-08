@@ -820,7 +820,14 @@ blocks:
       - {method: fedavg, lr_local: 12.8}
       - {method: perfedavg, perfedavg_alpha: 3.2, perfedavg_beta: 6.4}
 
-  - name: Q48d         # CIFAR-10 eps2: grid edges left after Q46 (each pick needs both neighbours on every axis)
+  - name: Q48m           # ACSIncome eps2, added 23:20: Per-FedAvg (3.2, 6.4) edged past (1.6, 3.2) on val mean (79.80 vs 79.76)
+    dataset: acsincome
+    eps: [eps0]
+    seeds: [0]
+    runs:
+      - {method: perfedavg, perfedavg_alpha: 6.4, perfedavg_beta: 12.8}
+
+  - name: Q48d        # CIFAR-10 eps2: grid edges left after Q46 (each pick needs both neighbours on every axis)
     dataset: cifar10
     eps: [eps0]
     seeds: [0]
@@ -920,3 +927,19 @@ blocks:
       - {method: fedavg, lr_local: 1.6, clip_only: true}
       - {method: ifca, lr_local: 3.2, clip_only: true}
       - {method: mrmtl, lr_local: 1.6, mrmtl_lambda: 0.01, clip_only: true}
+
+  - name: Q50d           # FedPer and DP-FedAvg at their eps-2 pick (eta 6.4, interior after Q48l): private (delta 1e-6), then clipping only
+    dataset: acsincome
+    eps: [8, eps0, 0.5]
+    seeds: [0, 1, 2]
+    runs:
+      - {method: fedper, lr_local: 6.4, delta: 1.0e-6}
+      - {method: fedavg, lr_local: 6.4, delta: 1.0e-6}                      # DP-FedAvg view
+
+  - name: Q50e
+    dataset: acsincome
+    eps: [inf]
+    seeds: [0, 1, 2]
+    runs:
+      - {method: fedper, lr_local: 6.4, clip_only: true}
+      - {method: fedavg, lr_local: 6.4, clip_only: true}

@@ -277,11 +277,12 @@ def section_dp_cost_by_lr():
 
 def section_acs_lr():
     say("\n== H. ACSIncome: learning rate (seed 0; test mean/worst10, val mean) ==")
-    lrs = (0.1, 0.2, 0.4, 0.8, 1.6, 3.2)
-    picks = {}
+    lrs = (0.1, 0.2, 0.4, 0.8, 1.6, 3.2, 6.4, 12.8)
+    picks, mr = {}, {"eps 2": {}, "no DP": {}}  # mr: MR-MTL (lam, lr) -> scores, for the joint pick
     for name, base, view, suffix in (("Local only", "local", "local", ""), ("FedPer", "fedper", "fedper", ""),
                                      ("DP-FedAvg", "fedavg", "fedavg", ""), ("Fine-tuning", "fedavg", "finetune", ""),
-                                     ("IFCA", "ifca", "ifca", ""), ("MR-MTL lam 0.01", "mrmtl", "mrmtl", "-lam0.01"),
+                                     ("IFCA", "ifca", "ifca", ""), ("MR-MTL lam 0.001", "mrmtl", "mrmtl", "-lam0.001"),
+                                     ("MR-MTL lam 0.01", "mrmtl", "mrmtl", "-lam0.01"),
                                      ("MR-MTL lam 0.1", "mrmtl", "mrmtl", "-lam0.1")):
         lab = lab_factory(base, 0.1, suffix)
         sw = {"no DP": lr_sweep("acsincome", lab, view, lrs, "inf"),
@@ -292,21 +293,43 @@ def section_acs_lr():
             if s:
                 say(f"   {cond:<9} {fmt_sweep(s)}")
         b = {cond: best(s) for cond, s in sw.items()}
+        if name.startswith("MR-MTL"):  # one row per lambda; the pick is joint over (lambda, lr), below
+            for cond in mr:
+                mr[cond].update({(float(suffix[4:]), lr): sc for lr, sc in sw[cond].items()})
+            continue
         if b["eps 2"] is not None:
             picks[name] = sw["eps 2"][b["eps 2"]]
             nd = sw["no DP"].get(b["no DP"]) if b["no DP"] is not None else None
-            edge = b["eps 2"] == max(sw["eps 2"])
+            edge = len(sw["eps 2"]) > 1 and b["eps 2"] == max(sw["eps 2"])
+            edge_nd = len(sw["no DP"]) > 1 and b["no DP"] == max(sw["no DP"])
             say(f"   best eps 2: lr{b['eps 2']:g} {picks[name][0]:.1f}/{picks[name][1]:.1f}"
                 + (f" | best no DP: lr{b['no DP']:g} {nd[0]:.1f} => total cost of DP {nd[0] - picks[name][0]:+.1f}"
-                   if nd else "") + (" | eps-2 pick at the top of the grid" if edge else ""))
+                   if nd else "") + (" | eps-2 pick at the top of the grid" if edge else "")
+                + (" | no-DP pick at the top of the grid" if edge_nd else ""))
+    bm = {cond: best(d) for cond, d in mr.items()}
+    if bm["eps 2"] is not None:
+        picks["MR-MTL"] = mr["eps 2"][bm["eps 2"]]
+        (lam, lr), (lam_n, lr_n) = bm["eps 2"], bm["no DP"]
+        say(f"-- MR-MTL, joint pick over (lambda, lr): eps 2 lam{lam:g} lr{lr:g} {picks['MR-MTL'][0]:.1f}/"
+            f"{picks['MR-MTL'][1]:.1f} | no DP lam{lam_n:g} lr{lr_n:g} {mr['no DP'][bm['no DP']][0]:.1f} => total cost of "
+            f"DP {mr['no DP'][bm['no DP']][0] - picks['MR-MTL'][0]:+.1f}")
     say("-- Per-FedAvg step sizes (alpha, beta)")
+    pf = {}
     for eps in ("inf", "2"):
-        row = []
-        for a, b_ in ((0.03, 0.05), (0.1, 0.1), (0.1, 0.2), (0.2, 0.4), (0.4, 0.8), (0.8, 1.6)):
+        row, pf[eps] = [], {}
+        for a, b_ in ((0.03, 0.05), (0.1, 0.1), (0.1, 0.2), (0.2, 0.4), (0.4, 0.8), (0.8, 1.6), (1.6, 3.2), (3.2, 6.4)):
             s = scores("acsincome", "perfedavg" if a == 0.03 else f"perfedavg-pa{a:g}-pb{b_:g}", eps, "perfedavg")
             if s is not None:
+                pf[eps][(a, b_)] = s
                 row.append(f"({a:g},{b_:g}): {s[0]:.1f}/{s[1]:.1f} (val {s[2]:.1f})")
         say(f"   eps {eps:<3} " + "  ".join(row))
+    bp = {eps: best(d) for eps, d in pf.items()}
+    if bp["2"] is not None:
+        picks["Per-FedAvg"] = pf["2"][bp["2"]]
+        say(f"   best eps 2: {bp['2']} {picks['Per-FedAvg'][0]:.1f}/{picks['Per-FedAvg'][1]:.1f}"
+            + (f" | best no DP: {bp['inf']} {pf['inf'][bp['inf']][0]:.1f}" if bp["inf"] is not None else "")
+            + (" | eps-2 pick at the top of the grid" if bp["2"] == max(pf["2"]) else "")
+            + (" | no-DP pick at the top of the grid" if bp["inf"] is not None and bp["inf"] == max(pf["inf"]) else ""))
     if "Local only" in picks:
         lm = picks["Local only"]
         say("-- eps 2, each mechanism at its best rate, minus local-only training at its best rate (seed 0): "
@@ -451,6 +474,77 @@ def section_tuned_family(title: str, picks: dict, seeds=range(10)):
             f"{NAMES[v]} {m} {adj[(v, m)]:.3f}" for (v, m) in sorted(adj, key=lambda k: adj[k])))
 
 
+ACS_FINAL = {  # view -> (run label at the eps-2 pick, at the no-DP pick); seed-0 validation picks (section H)
+    "local": ("local-lr1.6", "local-lr0.4"),
+    "fedper": ("fedper-lr6.4", "fedper-lr0.8"),
+    "finetune": ("fedavg-lr1.6", "fedavg-lr0.4"),
+    "mrmtl": ("mrmtl-lr1.6-lam0.01", "mrmtl-lr0.2-lam0.01"),
+    "perfedavg": ("perfedavg-pa3.2-pb6.4", "perfedavg-pa0.4-pb0.8"),  # provisional until Q48m
+    "ifca": ("ifca-lr3.2", "ifca-lr1.6"),
+    "fedavg": ("fedavg-lr6.4", "fedavg-lr1.6"),
+}
+ACS_TAIL_CHECK = "local-lr0.8"  # local at the runner-up rate: 0.1 below the pick on seed-0 val mean, stronger tail
+
+
+def clip_label(label: str) -> str:
+    head, rest = label.split("-", 1)
+    return f"{head}-clip-{rest}"
+
+
+def section_acs_final(seeds=(0, 1, 2)):
+    say("\n== L. ACSIncome final rerun at the tuned settings (stage B4, queue Q50a-d; private runs delta 1e-6) ==")
+    say("(eps 8 / 2 / 0.5 and clipping only at the eps-2 pick, no DP at the no-DP pick; mean / worst-10% of client test "
+        "accuracy, mean +- SD over seeds, n = seeds; 'local 0.8' = local-only training at its runner-up rate)")
+    conds = (("no DP", 1, "inf", ""), ("clip only", 0, "inf", "clip"), ("eps 8", 0, "8", "d"), ("eps 2", 0, "2", "d"),
+             ("eps 0.5", 0, "0.5", "d"))
+    rows = dict(ACS_FINAL, local_tail=(ACS_TAIL_CHECK, None))
+    names = dict(NAMES, local_tail="Local 0.8")
+    A = {}
+    for key, labs in rows.items():
+        view = "local" if key == "local_tail" else key
+        A[key] = {}
+        for cond, i, eps, kind in conds:
+            if labs[i] is None:
+                continue
+            lab = clip_label(labs[i]) if kind == "clip" else labs[i] + ("-d1e-06" if kind == "d" else "")
+            A[key][cond] = {s: a for s in seeds if (a := client_accs("acsincome", lab, eps, view, s)) is not None}
+        cells = []
+        for cond, *_ in conds:
+            runs = A[key].get(cond, {})
+            if runs:
+                m = [a.mean() for a in runs.values()]
+                w = [worst(a, 0.1) for a in runs.values()]
+                sd = (lambda x: f"+-{np.std(x, ddof=1):.1f}") if len(m) > 1 else (lambda x: "")
+                cells.append(f"{cond} {np.mean(m):.1f}{sd(m)}/{np.mean(w):.1f}{sd(w)} (n={len(m)})")
+        say(f"{names[key]:<12} [{labs[0]} | no DP {labs[1]}] " + "  ".join(cells))
+    say("-- cost of DP at eps 2 (mean accuracy, averaged over seeds): total = no DP - eps 2; clipping = no DP - clip only;"
+        " noise = clip only - eps 2")
+    for key in rows:
+        mm = {c: np.mean([a.mean() for a in r.values()]) for c, r in A[key].items() if r}
+        if all(c in mm for c in ("no DP", "clip only", "eps 2")):
+            say(f"   {names[key]:<12} total {mm['no DP'] - mm['eps 2']:+.1f}  clipping {mm['no DP'] - mm['clip only']:+.1f}"
+                f"  noise {mm['clip only'] - mm['eps 2']:+.1f}")
+    for ref in ("local", "local_tail"):
+        say(f"-- minus {names[ref]}, paired by seed: mean / worst-10% difference [95% CI], seeds ahead on worst-10%")
+        for key in rows:
+            if key in ("local", "local_tail"):
+                continue
+            cells = []
+            for cond, *_ in conds:
+                if cond == "clip only" or cond not in A[key] or cond not in A[ref]:
+                    continue
+                common = sorted(set(A[key][cond]) & set(A[ref][cond]))
+                if not common:
+                    continue
+                dm = [A[key][cond][s].mean() - A[ref][cond][s].mean() for s in common]
+                dw = [worst(A[key][cond][s], 0.1) - worst(A[ref][cond][s], 0.1) for s in common]
+                (mm_, hm, _), (mw, hw, _) = paired_t(dm), paired_t(dw)
+                ci = lambda m, h: f"{m:+.1f}" + ("" if math.isnan(h) else f" [{m - h:+.1f},{m + h:+.1f}]")
+                cells.append(f"{cond}: {ci(mm_, hm)} / {ci(mw, hw)} {sum(d > 0 for d in dw)}/{len(dw)}")
+            if cells:
+                say(f"   {names[key]:<12} " + " | ".join(cells))
+
+
 def main():
     section_tuned()
     section_sync()
@@ -466,6 +560,7 @@ def main():
     sel = pd.read_csv(RESULTS / "wp1_selection.csv")
     section_tuned_family("K. Tuned comparison at the current picks (results/wp1_selection.csv; CIFAR-10, eps 2)",
                          {x.view: pick_label(x) for _, x in sel[sel.picked].iterrows()})
+    section_acs_final()
     (RESULTS / "journal_facts.txt").write_text("\n".join(OUT) + "\n", encoding="utf-8")
     print("\n".join(OUT))
 
