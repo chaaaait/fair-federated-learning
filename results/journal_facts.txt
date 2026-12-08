@@ -333,3 +333,42 @@ cifar10   fedavg-R800-S1-lr0.2-diag  frac clipped 1.00 (clients 1.00-1.00) | gra
 acsincome local-diag                 frac clipped 0.45 (clients 0.11-0.61) | grad norm 1.9 (first/last stretch 1.0/2.6) | cos 0.14 | norm ratio 0.276
 acsincome fedper-diag                frac clipped 0.47 (clients 0.11-0.66) | grad norm 2.0 (first/last stretch 1.0/2.8) | cos 0.05 | norm ratio 0.291
 acsincome fedavg-diag                frac clipped 0.48 (clients 0.28-0.58) | grad norm 2.0 (first/last stretch 1.0/2.9) | cos 0.08 | norm ratio 0.342
+
+== J. Tuned comparison at the 24-Nov picks (CIFAR-10, eps 2; check against the 7 Dec analysis) ==
+Local only   [local-lr0.1] seeds [0, 1, 2, 3, 4]: mean 56.2 +- 0.4 | worst10 37.2 +- 1.6 | worst25 41.6 +- 0.7
+FedPer       [fedper-R160-S5-lr0.1] seeds [0, 1, 2, 3, 4]: mean 55.6 +- 0.7 | worst10 39.2 +- 1.3 | worst25 42.6 +- 0.9
+Fine-tuning  [fedavg-R800-S1-ft0.5] seeds [0, 1, 2, 3, 4]: mean 55.0 +- 0.4 | worst10 37.4 +- 1.4 | worst25 41.1 +- 0.5
+MR-MTL       [mrmtl-lam0.01] seeds [0, 1, 2, 3, 4]: mean 55.7 +- 0.5 | worst10 37.9 +- 1.3 | worst25 41.7 +- 0.6
+Per-FedAvg   [perfedavg-ms20] seeds [0, 1, 2, 3, 4]: mean 52.1 +- 1.2 | worst10 33.1 +- 4.9 | worst25 38.2 +- 2.4
+IFCA         [ifca-k5] seeds [0, 1, 2, 3, 4]: mean 48.8 +- 1.2 | worst10 26.1 +- 5.5 | worst25 33.8 +- 3.0
+DP-FedAvg    [fedavg-R800-S1-lr0.2] seeds [0, 1, 2, 3, 4]: mean 37.0 +- 0.6 | worst10 26.4 +- 1.8 | worst25 29.4 +- 1.3
+clients: n_train 540-3839; size groups of 7/6/7; weakest client under local-only training: #11 (n_train 2017, label entropy 2.74 bits, accuracy 37.1)
+FedPer       minus local: mean (all, n=5) -0.6 [-1.0, -0.2] 0/5 | mean (seeds>=1, n=4) -0.7 [-1.2, -0.1] 0/4 | worst10 (all, n=5) +2.0 [+0.1, +3.9] 5/5 | worst10 (seeds>=1, n=4) +2.2 [-0.5, +4.8] 4/4 | worst25 (all, n=5) +1.0 [+0.1, +1.8] 4/5 | worst25 (seeds>=1, n=4) +0.8 [-0.3, +2.0] 3/4
+               who gains: 9/20 clients better off | by size: smallest -0.0 [-1.0, +1.0] 2/5; middle +0.2 [-0.5, +0.9] 4/5; largest -1.9 [-3.2, -0.5] 0/5 | Spearman(gain, n_train) -0.39, (gain, label entropy) +0.12 | weakest client +4.4
+Fine-tuning  minus local: mean (all, n=5) -1.1 [-1.4, -0.9] 0/5 | mean (seeds>=1, n=4) -1.2 [-1.6, -0.8] 0/4 | worst10 (all, n=5) +0.1 [-3.1, +3.4] 2/5 | worst10 (seeds>=1, n=4) +0.3 [-4.4, +5.1] 2/4 | worst25 (all, n=5) -0.5 [-1.8, +0.9] 2/5 | worst25 (seeds>=1, n=4) -0.7 [-2.5, +1.2] 1/4
+               who gains: 4/20 clients better off | by size: smallest -0.0 [-0.3, +0.3] 2/5; middle -1.6 [-2.3, -0.8] 0/5; largest -1.9 [-2.8, -0.9] 0/5 | Spearman(gain, n_train) -0.57, (gain, label entropy) -0.18 | weakest client -0.7
+MR-MTL       minus local: mean (all, n=5) -0.5 [-0.7, -0.2] 0/5 | mean (seeds>=1, n=4) -0.5 [-0.8, -0.1] 0/4 | worst10 (all, n=5) +0.7 [-0.7, +2.1] 4/5 | worst10 (seeds>=1, n=4) +0.6 [-1.5, +2.7] 3/4 | worst25 (all, n=5) +0.1 [-0.6, +0.9] 3/5 | worst25 (seeds>=1, n=4) +0.0 [-0.9, +0.9] 2/4
+               who gains: 4/20 clients better off | by size: smallest +0.0 [-0.3, +0.4] 2/5; middle -0.6 [-0.9, -0.2] 0/5; largest -0.9 [-1.4, -0.3] 0/5 | Spearman(gain, n_train) -0.47, (gain, label entropy) +0.04 | weakest client +0.4
+Per-FedAvg   minus local: mean (all, n=5) -4.1 [-5.0, -3.1] 0/5 | mean (seeds>=1, n=4) -4.1 [-5.5, -2.7] 0/4 | worst10 (all, n=5) -4.1 [-10.6, +2.5] 1/5 | worst10 (seeds>=1, n=4) -4.2 [-13.9, +5.5] 1/4 | worst25 (all, n=5) -3.4 [-6.1, -0.6] 0/5 | worst25 (seeds>=1, n=4) -3.8 [-7.5, -0.1] 0/4
+               who gains: 2/20 clients better off | by size: smallest -1.6 [-3.3, +0.0] 0/5; middle -5.2 [-6.2, -4.2] 0/5; largest -5.5 [-7.8, -3.3] 0/5 | Spearman(gain, n_train) -0.52, (gain, label entropy) -0.04 | weakest client -3.9
+IFCA         minus local: mean (all, n=5) -7.4 [-8.9, -5.9] 0/5 | mean (seeds>=1, n=4) -6.9 [-7.4, -6.4] 0/4 | worst10 (all, n=5) -11.2 [-17.3, -5.0] 0/5 | worst10 (seeds>=1, n=4) -10.1 [-18.0, -2.2] 0/4 | worst25 (all, n=5) -7.8 [-10.9, -4.7] 0/5 | worst25 (seeds>=1, n=4) -7.5 [-12.0, -3.0] 0/4
+               who gains: 0/20 clients better off | by size: smallest -9.5 [-12.5, -6.6] 0/5; middle -7.0 [-13.2, -0.9] 0/5; largest -5.6 [-7.4, -3.8] 0/5 | Spearman(gain, n_train) +0.56, (gain, label entropy) +0.39 | weakest client -0.3
+DP-FedAvg    minus local: mean (all, n=5) -19.2 [-19.7, -18.6] 0/5 | mean (seeds>=1, n=4) -19.3 [-19.5, -19.2] 0/4 | worst10 (all, n=5) -10.8 [-13.4, -8.2] 0/5 | worst10 (seeds>=1, n=4) -11.3 [-14.7, -7.8] 0/4 | worst25 (all, n=5) -12.2 [-14.0, -10.4] 0/5 | worst25 (seeds>=1, n=4) -12.7 [-14.4, -11.0] 0/4
+               who gains: 1/20 clients better off | by size: smallest -16.4 [-17.8, -14.9] 0/5; middle -26.1 [-28.7, -23.6] 0/5; largest -15.9 [-16.9, -15.0] 0/5 | Spearman(gain, n_train) -0.07, (gain, label entropy) +0.78 | weakest client -5.9
+Holm-adjusted p (all seeds, family of 18): DP-FedAvg mean 0.000; DP-FedAvg worst25 0.001; IFCA mean 0.002; Fine-tuning mean 0.005; DP-FedAvg worst10 0.005; Per-FedAvg mean 0.005; IFCA worst25 0.027; MR-MTL mean 0.049; IFCA worst10 0.071; FedPer mean 0.171; Per-FedAvg worst25 0.216; FedPer worst25 0.223; FedPer worst10 0.258; Per-FedAvg worst10 0.792; MR-MTL worst10 0.991; Fine-tuning worst25 1.000; MR-MTL worst25 1.000; Fine-tuning worst10 1.000
+
+== K. Tuned comparison at the current picks (results/wp1_selection.csv; CIFAR-10, eps 2) ==
+DP-FedAvg    [fedavg-R800-S1-lr0.4] seeds [0]: mean 40.5 | worst10 30.6 | worst25 32.5
+FedPer       [fedper-R160-S5-lr0.2] seeds [0]: mean 55.8 | worst10 33.4 | worst25 39.6
+Fine-tuning  [fedavg-R800-S1-lr0.1-ft0.75] seeds [0]: mean 56.0 | worst10 38.2 | worst25 41.4
+IFCA         [ifca-k10] seeds [0]: mean 52.9 | worst10 38.7 | worst25 40.0
+Local only   [local-lr0.1] seeds [0, 1, 2, 3, 4]: mean 56.2 +- 0.4 | worst10 37.2 +- 1.6 | worst25 41.6 +- 0.7
+MR-MTL       [mrmtl-lr0.1-lam0.01] seeds [0]: mean 55.8 | worst10 38.6 | worst25 40.9
+Per-FedAvg   [perfedavg-ms20-pa0.06-pb0.1] seeds [0]: mean 54.6 | worst10 40.1 | worst25 42.9
+clients: n_train 540-3839; size groups of 7/6/7; weakest client under local-only training: #11 (n_train 2017, label entropy 2.74 bits, accuracy 37.1)
+DP-FedAvg    minus local: fewer than two common seeds
+FedPer       minus local: fewer than two common seeds
+Fine-tuning  minus local: fewer than two common seeds
+IFCA         minus local: fewer than two common seeds
+MR-MTL       minus local: fewer than two common seeds
+Per-FedAvg   minus local: fewer than two common seeds

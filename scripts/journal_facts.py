@@ -337,6 +337,120 @@ def section_clip_diag():
             f"norm ratio {col['norm_ratio'].mean():.3f}")
 
 
+NAMES = {"local": "Local only", "fedper": "FedPer", "finetune": "Fine-tuning", "mrmtl": "MR-MTL",
+         "perfedavg": "Per-FedAvg", "ifca": "IFCA", "fedavg": "DP-FedAvg"}
+PICKS_24NOV = {"local": "local-lr0.1", "fedper": "fedper-R160-S5-lr0.1", "finetune": "fedavg-R800-S1-ft0.5",
+               "mrmtl": "mrmtl-lam0.01", "perfedavg": "perfedavg-ms20", "ifca": "ifca-k5",
+               "fedavg": "fedavg-R800-S1-lr0.2"}
+
+
+def pick_label(row) -> str:
+    """Run label of a wp1_selection.csv row: the first run id that is not a '-val' rerun."""
+    ids = [rid.split("__")[1] for rid in row.run_ids.split()]
+    plain = [lab for lab in ids if not lab.endswith("-val")]
+    return plain[0] if plain else ids[0][: -len("-val")]
+
+
+def client_accs(ds, label, eps, view, seed):
+    r = run(ds, label, eps, seed)
+    return None if r is None or view not in r["views"] else 100 * np.asarray(r["views"][view]["acc_test"], float)
+
+
+def worst(a, frac):
+    s = np.sort(a)
+    return float(s[: max(1, math.ceil(frac * len(s)))].mean())
+
+
+def paired_t(d):
+    """Mean, half-width of the t-based 95% CI and two-sided p-value of paired differences d."""
+    from scipy import stats
+    d = np.asarray(d, float)
+    if len(d) < 2:
+        return float(d.mean()), float("nan"), float("nan")
+    h = stats.t.ppf(0.975, len(d) - 1) * d.std(ddof=1) / math.sqrt(len(d))
+    p = float(stats.ttest_1samp(d, 0.0).pvalue) if d.std(ddof=1) > 0 else 0.0
+    return float(d.mean()), float(h), p
+
+
+def holm(pvals: dict) -> dict:
+    """Holm-Bonferroni adjusted p-values for a family {name: p}."""
+    items = sorted(pvals.items(), key=lambda kv: kv[1])
+    m, run_max, out = len(items), 0.0, {}
+    for i, (k, p) in enumerate(items):
+        run_max = max(run_max, min(1.0, (m - i) * p))
+        out[k] = run_max
+    return out
+
+
+def section_tuned_family(title: str, picks: dict, seeds=range(10)):
+    """Tuned comparison at `picks` ({view: label}, eps 2): every seed available, mean / worst-10% / worst-25% of
+    client test accuracy, paired against local-only training by seed (all seeds and seeds >= 1, i.e. without the
+    tuning seed), Holm-adjusted p-values over the family, and who gains: per-client differences by client size."""
+    say(f"\n== {title} ==")
+    A = {v: {s: a for s in seeds if (a := client_accs("cifar10", lab, "2", v, s)) is not None}
+         for v, lab in picks.items()}
+    for v, lab in picks.items():
+        if not A[v]:
+            say(f"{NAMES[v]:<12} [{lab}] no runs")
+            continue
+        m = [a.mean() for a in A[v].values()]
+        w10 = [worst(a, 0.1) for a in A[v].values()]
+        w25 = [worst(a, 0.25) for a in A[v].values()]
+        sd = lambda x: f" +- {np.std(x, ddof=1):.1f}" if len(x) > 1 else ""
+        say(f"{NAMES[v]:<12} [{lab}] seeds {sorted(A[v])}: mean {np.mean(m):.1f}{sd(m)} | worst10 {np.mean(w10):.1f}"
+            f"{sd(w10)} | worst25 {np.mean(w25):.1f}{sd(w25)}")
+    if "local" not in A or not A["local"]:
+        return
+    r0 = run("cifar10", picks["local"], "2", min(A["local"]))
+    n_tr = np.array([c["n_train"] for c in r0["data"]["clients"]])
+    hist = np.array([c["class_hist"] for c in r0["data"]["clients"]], float)
+    p_lab = hist / hist.sum(1, keepdims=True)
+    ent = -(np.where(p_lab > 0, p_lab * np.log2(np.where(p_lab > 0, p_lab, 1)), 0)).sum(1)
+    order = np.argsort(n_tr)
+    k3 = round(len(n_tr) / 3)
+    groups = {"smallest": order[:k3], "middle": order[k3:len(n_tr) - k3], "largest": order[len(n_tr) - k3:]}
+    loc_mean = np.mean([A["local"][s] for s in A["local"]], axis=0)
+    weak = int(np.argmin(loc_mean))
+    say(f"clients: n_train {n_tr.min()}-{n_tr.max()}; size groups of {len(groups['smallest'])}/{len(groups['middle'])}/"
+        f"{len(groups['largest'])}; weakest client under local-only training: #{weak} (n_train {n_tr[weak]}, label "
+        f"entropy {ent[weak]:.2f} bits, accuracy {loc_mean[weak]:.1f})")
+    pv = {}
+    from scipy import stats
+    for v in picks:
+        if v == "local" or not A[v]:
+            continue
+        common = sorted(set(A[v]) & set(A["local"]))
+        if len(common) < 2:
+            say(f"{NAMES[v]:<12} minus local: fewer than two common seeds")
+            continue
+        parts = []
+        for metric, f in (("mean", np.mean), ("worst10", lambda a: worst(a, 0.1)), ("worst25", lambda a: worst(a, 0.25))):
+            for subset, ss in (("all", common), ("seeds>=1", [s for s in common if s >= 1])):
+                d = [f(A[v][s]) - f(A["local"][s]) for s in ss]
+                if len(d) < 2:
+                    continue
+                mu, h, p = paired_t(d)
+                if subset == "all":
+                    pv[(v, metric)] = p
+                parts.append(f"{metric} ({subset}, n={len(d)}) {mu:+.1f} [{mu - h:+.1f}, {mu + h:+.1f}] "
+                             f"{int(np.sum(np.array(d) > 0))}/{len(d)}")
+        say(f"{NAMES[v]:<12} minus local: " + " | ".join(parts))
+        D = np.array([A[v][s] - A["local"][s] for s in common])  # seeds x clients
+        g = []
+        for name, idx in groups.items():
+            mu, h, _ = paired_t(D[:, idx].mean(1))
+            g.append(f"{name} {mu:+.1f} [{mu - h:+.1f}, {mu + h:+.1f}] {int(np.sum(D[:, idx].mean(1) > 0))}/{len(common)}")
+        gain = D.mean(0)
+        rs = stats.spearmanr(n_tr, gain).statistic
+        re = stats.spearmanr(ent, gain).statistic
+        say(f"{'':<12}   who gains: {int(np.sum(gain > 0))}/{len(gain)} clients better off | by size: " + "; ".join(g)
+            + f" | Spearman(gain, n_train) {rs:+.2f}, (gain, label entropy) {re:+.2f} | weakest client {gain[weak]:+.1f}")
+    if pv:
+        adj = holm(pv)
+        say("Holm-adjusted p (all seeds, family of " + str(len(pv)) + "): " + "; ".join(
+            f"{NAMES[v]} {m} {adj[(v, m)]:.3f}" for (v, m) in sorted(adj, key=lambda k: adj[k])))
+
+
 def main():
     section_tuned()
     section_sync()
@@ -347,6 +461,11 @@ def main():
     section_dp_cost_by_lr()
     section_acs_lr()
     section_clip_diag()
+    section_tuned_family("J. Tuned comparison at the 24-Nov picks (CIFAR-10, eps 2; check against the 7 Dec analysis)",
+                         PICKS_24NOV)
+    sel = pd.read_csv(RESULTS / "wp1_selection.csv")
+    section_tuned_family("K. Tuned comparison at the current picks (results/wp1_selection.csv; CIFAR-10, eps 2)",
+                         {x.view: pick_label(x) for _, x in sel[sel.picked].iterrows()})
     (RESULTS / "journal_facts.txt").write_text("\n".join(OUT) + "\n", encoding="utf-8")
     print("\n".join(OUT))
 
