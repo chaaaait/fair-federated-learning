@@ -479,7 +479,7 @@ ACS_FINAL = {  # view -> (run label at the eps-2 pick, at the no-DP pick); seed-
     "fedper": ("fedper-lr6.4", "fedper-lr0.8"),
     "finetune": ("fedavg-lr1.6", "fedavg-lr0.4"),
     "mrmtl": ("mrmtl-lr1.6-lam0.01", "mrmtl-lr0.2-lam0.01"),
-    "perfedavg": ("perfedavg-pa3.2-pb6.4", "perfedavg-pa0.4-pb0.8"),  # provisional until Q48m
+    "perfedavg": ("perfedavg-pa3.2-pb6.4", "perfedavg-pa0.4-pb0.8"),
     "ifca": ("ifca-lr3.2", "ifca-lr1.6"),
     "fedavg": ("fedavg-lr6.4", "fedavg-lr1.6"),
 }
