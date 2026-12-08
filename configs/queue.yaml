@@ -811,7 +811,16 @@ blocks:
       - {method: ifca, lr_local: 3.2}
       - {method: mrmtl, lr_local: 0.2, mrmtl_lambda: 0.001}
 
-  - name: Q48d          # CIFAR-10 eps2: grid edges left after Q46 (each pick needs both neighbours on every axis)
+  - name: Q48l           # ACSIncome eps2, added 23:10: FedPer, DP-FedAvg (eta 6.4) and Per-FedAvg (1.6, 3.2) still at the top after Q48j
+    dataset: acsincome
+    eps: [eps0]
+    seeds: [0]
+    runs:
+      - {method: fedper, lr_local: 12.8}
+      - {method: fedavg, lr_local: 12.8}
+      - {method: perfedavg, perfedavg_alpha: 3.2, perfedavg_beta: 6.4}
+
+  - name: Q48d         # CIFAR-10 eps2: grid edges left after Q46 (each pick needs both neighbours on every axis)
     dataset: cifar10
     eps: [eps0]
     seeds: [0]
@@ -872,3 +881,42 @@ blocks:
     seeds: [0]
     runs:
       - {method: local, lr_local: 0.2}
+
+  # ---- Night 2, stage B4 (approved 8 Dec, delta 1e-6): ACSIncome final rerun at the tuned settings, seeds 0-2.
+  # ---- Settings picked on seed-0 validation mean (Q47b, Q48a-c, Q48j-k): eps 8/2/0.5 use the eps-2 pick,
+  # ---- eps inf the no-DP pick, clipping only the eps-2 pick. FedPer, DP-FedAvg and Per-FedAvg follow in Q50d
+  # ---- once Q48l closes their grids.
+  - name: Q50a           # private runs, delta 1e-6: local (pick 1.6; 0.8 = tail check, 0.1 lower on val mean), fine-tuning, IFCA, MR-MTL
+    dataset: acsincome
+    eps: [8, eps0, 0.5]
+    seeds: [0, 1, 2]
+    runs:
+      - {method: local, lr_local: 1.6, delta: 1.0e-6}
+      - {method: local, lr_local: 0.8, delta: 1.0e-6}
+      - {method: fedavg, lr_local: 1.6, delta: 1.0e-6}                      # fine-tuning view
+      - {method: ifca, lr_local: 3.2, delta: 1.0e-6}
+      - {method: mrmtl, lr_local: 1.6, mrmtl_lambda: 0.01, delta: 1.0e-6}
+
+  - name: Q50b           # no DP, each mechanism at its no-DP pick (seed 0 already exists for all)
+    dataset: acsincome
+    eps: [inf]
+    seeds: [0, 1, 2]
+    runs:
+      - {method: local, lr_local: 0.4}
+      - {method: fedper, lr_local: 0.8}
+      - {method: fedavg, lr_local: 1.6}                                     # DP-FedAvg view
+      - {method: fedavg, lr_local: 0.4}                                     # fine-tuning view
+      - {method: ifca, lr_local: 1.6}
+      - {method: mrmtl, lr_local: 0.2, mrmtl_lambda: 0.01}
+      - {method: perfedavg, perfedavg_alpha: 0.4, perfedavg_beta: 0.8}
+
+  - name: Q50c           # clipping only (no noise) at the eps-2 picks
+    dataset: acsincome
+    eps: [inf]
+    seeds: [0, 1, 2]
+    runs:
+      - {method: local, lr_local: 1.6, clip_only: true}
+      - {method: local, lr_local: 0.8, clip_only: true}
+      - {method: fedavg, lr_local: 1.6, clip_only: true}
+      - {method: ifca, lr_local: 3.2, clip_only: true}
+      - {method: mrmtl, lr_local: 1.6, mrmtl_lambda: 0.01, clip_only: true}
