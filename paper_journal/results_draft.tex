@@ -73,6 +73,14 @@ tuned settings, FedPer therefore gives up about half a point of average accuracy
 about two points. In the main protocol the same worst-10\% comparison was inconclusive (Section~4.3).
 \note{the worst-10\% interval only just excludes zero (lower bound 0.1\pts). Describe it as a consistent but small
 gain, not a large one.}
+\note{update (8 Dec, night 1): closing the grid edges changed six of the seven picks (seed~0, validation mean):
+DP-FedAvg $S=1$, $\eta=0.4$ (40.3 against 37.4 at $\eta=0.2$); FedPer $S=5$, $\eta=0.2$ (56.5 against 55.9);
+fine-tuning $\eta=0.1$ with 75\% of the steps spent on fine-tuning (55.9); IFCA with 10 clusters (52.2 against
+46.2 with five); MR-MTL $\eta=0.1$, $\lambda=0.01$ (55.7); Per-FedAvg with $\alpha=0.06$, $\beta=0.1$ (53.9). Local-only
+training keeps $\eta=0.1$ (56.2). Table~\ref{tab:tuned} still uses the 24-Nov picks and will be replaced after the
+multi-seed reruns. FedPer's new pick has a much weaker tail on seed~0 (test worst-10\% 33.4 against 39.7 at
+$\eta=0.1$), so the worst-10\% claim above must wait for those reruns. Several picks are again at a grid edge;
+night~2 closes them.}
 
 % ---------------------------------------------------------------------------------------------------------------
 \section*{4.11\quad Synchronisation, clipping and noise}
@@ -108,6 +116,17 @@ $S=20$, 5 and 1, and fine-tuning's is $51.8$, $51.4$ and $53.3$. Neither reaches
 1.8\pts), while it costs local-only training only 2.2\pts\ ($61.6 \to 59.4$). Under record-level DP, then, the
 shared models lose their advantage mainly through clipping, and synchronising more often fixes drift but not
 clipping.
+\note{correction (8 Dec, night 1): this section holds only at $\eta=0.05$ and must be rewritten. Clipped training
+needs a much larger learning rate. With each condition at its own best rate on validation (seed~0), clipping costs
+local-only training nothing (clipping only 65.1\% at $\eta=0.4$ against 62.3\% without DP at $\eta=0.05$), FedPer
+($S=5$) 1.5\pts, DP-FedAvg ($S=1$) 3.9\pts\ and fine-tuning 2.7\pts, while the noise for $\varepsilon=2$ costs 6.1 to
+8.7\pts. Clipping-only accuracy was still rising at $\eta=0.4$, so these clipping costs are upper bounds (night~2
+adds $\eta=0.8$ and 1.6). The diagnostic explains why: 75 to 100\% of per-example gradients are clipped, their norms
+average 19 to 37 times $C$, and the clipped batch gradient is 35 to 70 times shorter than the unclipped one, so at a
+fixed rate clipping mainly shrinks the step. For DP-FedAvg with $S=1$ every gradient is clipped and the direction is
+kept (cosine 0.98); for local-only training and FedPer the direction also changes (cosine 0.31 to 0.39). The
+statement that noise costs almost nothing at $S=1$ also fails at the tuned rate (6.1\pts\ at $\eta=0.4$). The drift
+result (more synchronisation helps DP-FedAvg) is unaffected.}
 
 % ---------------------------------------------------------------------------------------------------------------
 \section*{4.12\quad When does federation pay? Label skew and number of clients}
@@ -224,9 +243,13 @@ $\varepsilon=2$ to within 0.1\pts\ for every mechanism except IFCA (0.4\pts), an
 FedPer is already ahead of local-only training by 0.8\pts\ on the mean and 2.2\pts\ on the worst 10\% of states.
 With states this large, each batch averages thousands of clipped gradients, so the added noise is small relative to
 the signal.
-\note{every mechanism uses $\eta=0.1$ on ACSIncome. Before writing that clipping hurts local-only training more,
-check that this is not under-training that a larger learning rate would remove: clipping-only, $\varepsilon=2$ and
-no-DP runs at $\eta \in \{0.2, 0.4, 0.8\}$ for local-only training, FedPer and DP-FedAvg (under an hour).}
+\note{correction (8 Dec, night 1): the learning-rate check removes this result. At $\eta=0.1$ every mechanism was
+under-trained under DP. With each mechanism at its best rate on validation at $\varepsilon=2$ (seed~0; $\eta=0.8$, the
+top of the grid so far), local-only training reaches 79.2\%, the same as fine-tuning (79.2) and MR-MTL (79.2), and
+ahead of FedPer (78.8), IFCA (78.6) and DP-FedAvg (78.3). DP then costs at most 1.5\pts\ (local-only training 0.4).
+``DP costs local-only training more'' was a step-size effect. About half of the per-example gradients are clipped
+on ACSIncome (norms about 2 times $C$). Night~2 extends the rates to 1.6 and 3.2; the table will be rerun with the
+final rates (three seeds, and $\delta=10^{-6}$ if approved).}
 
 Per-FedAvg fails on this dataset: at every budget it predicts the majority class of each state (its
 mean accuracy, 65.2\%, equals the mean share of the majority class across states, and its sex gaps are zero), and
@@ -235,8 +258,9 @@ cause is clipping, not noise; its step sizes ($\alpha=0.03$, $\beta=0.05$) are a
 the other mechanisms. As on Adult (Section~4.7), personalisation does not reduce the
 demographic-parity gap between sexes: local-only training has the smallest gap under DP (19.6\pts\ against 20.8
 to 21.9\pts\ for the working federated mechanisms).
-\note{Per-FedAvg was not tuned for ACSIncome; check its inner and outer learning rates before blaming the method
-(six short runs).}
+\note{update (8 Dec, night 1): Per-FedAvg recovers with larger step sizes: with $\alpha=0.2$, $\beta=0.4$ it reaches
+77.6\% at $\varepsilon=2$ and 79.6\% without DP (seed~0), against 65.2\% at the defaults. It is a tuning failure, not a
+failure of the method; night~2 extends the step sizes further.}
 
 % ---------------------------------------------------------------------------------------------------------------
 \section*{4.14\quad A stronger membership-inference attack}
