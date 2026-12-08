@@ -753,3 +753,100 @@ blocks:
       - {method: local, clip_diag: true, tag: diag}
       - {method: fedper, clip_diag: true, tag: diag}
       - {method: fedavg, clip_diag: true, tag: diag}
+
+  # ---- Night 2, stage A (8 Dec 2026): close the grids night 1 left open. Seed 0, picks on validation only
+  # ---- (select_wp1.py). Stage B (final multi-seed reruns of the picks) is appended once stage A is analysed.
+  - name: Q48a           # ACSIncome eps2: every mechanism still rose at eta 0.8 (Q47b)
+    dataset: acsincome
+    eps: [eps0]
+    seeds: [0]
+    runs:
+      - {method: local, lr_local: 1.6}
+      - {method: local, lr_local: 3.2}
+      - {method: fedper, lr_local: 1.6}
+      - {method: fedper, lr_local: 3.2}
+      - {method: fedavg, lr_local: 1.6}
+      - {method: fedavg, lr_local: 3.2}
+      - {method: ifca, lr_local: 1.6}
+      - {method: ifca, lr_local: 3.2}
+      - {method: mrmtl, lr_local: 1.6, mrmtl_lambda: 0.01}
+      - {method: mrmtl, lr_local: 3.2, mrmtl_lambda: 0.01}
+
+  - name: Q48b           # ACSIncome no DP: FedPer, DP-FedAvg and IFCA still rose at eta 0.8
+    dataset: acsincome
+    eps: [inf]
+    seeds: [0]
+    runs:
+      - {method: fedper, lr_local: 1.6}
+      - {method: fedavg, lr_local: 1.6}
+      - {method: ifca, lr_local: 1.6}
+
+  - name: Q48c           # ACSIncome Per-FedAvg: still rising at (alpha, beta) = (0.2, 0.4)
+    dataset: acsincome
+    eps: [inf, eps0]
+    seeds: [0]
+    runs:
+      - {method: perfedavg, perfedavg_alpha: 0.4, perfedavg_beta: 0.8}
+      - {method: perfedavg, perfedavg_alpha: 0.8, perfedavg_beta: 1.6}
+
+  - name: Q48d           # CIFAR-10 eps2: grid edges left after Q46 (each pick needs both neighbours on every axis)
+    dataset: cifar10
+    eps: [eps0]
+    seeds: [0]
+    runs:
+      - {method: fedavg, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.8}       # DP-FedAvg: rate above 0.4
+      - {method: fedavg, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 1.6}
+      - {method: fedavg, rounds: 160, local_steps: 5, eval_every: 40, lr_local: 0.4}        # DP-FedAvg: S5 at 0.4
+      - {method: fedper, rounds: 160, local_steps: 5, eval_every: 40, lr_local: 0.4}        # FedPer: rate above 0.2
+      - {method: fedper, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.2}       # FedPer: S1 at 0.2
+      - {method: fedavg, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.2, ft_fraction: 0.75}  # FT: rate
+      - {method: fedavg, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.1, ft_fraction: 0.9}   # FT: share
+      - {method: fedavg, rounds: 160, local_steps: 5, eval_every: 40, lr_local: 0.1, ft_fraction: 0.75}   # FT: S5
+      - {method: mrmtl, lr_local: 0.2, mrmtl_lambda: 0.01}                                   # MR-MTL: rate
+      - {method: mrmtl, lr_local: 0.1, mrmtl_lambda: 0.001}                                  # MR-MTL: lambda
+      - {method: mrmtl, rounds: 160, local_steps: 5, eval_every: 40, lr_local: 0.1, mrmtl_lambda: 0.01}  # MR-MTL: S5
+      - {method: ifca, ifca_k: 10, lr_local: 0.1}                                            # IFCA: rate
+
+  - name: Q48e           # C2 follow-up (CIFAR-10, seed 0): clipping only still rose at eta 0.4; no DP below 0.05 untried
+    dataset: cifar10
+    eps: [inf]
+    seeds: [0]
+    runs:
+      - {method: local, lr_local: 0.8, clip_only: true}
+      - {method: local, lr_local: 1.6, clip_only: true}
+      - {method: fedper, rounds: 160, local_steps: 5, eval_every: 40, lr_local: 0.8, clip_only: true}
+      - {method: fedper, rounds: 160, local_steps: 5, eval_every: 40, lr_local: 1.6, clip_only: true}
+      - {method: fedavg, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.8, clip_only: true}
+      - {method: fedavg, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 1.6, clip_only: true}
+      - {method: local, lr_local: 0.025}
+      - {method: fedper, rounds: 160, local_steps: 5, eval_every: 40, lr_local: 0.025}
+      - {method: fedavg, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.025}
+
+  - name: Q48f           # slow grid edges: IFCA at k = K = 20 (its local end); Per-FedAvg 40 meta-steps at the tuned step sizes
+    dataset: cifar10
+    eps: [eps0]
+    seeds: [0]
+    runs:
+      - {method: ifca, ifca_k: 20}
+      - {method: perfedavg, perfedavg_meta_steps: 40, perfedavg_alpha: 0.06, perfedavg_beta: 0.1}
+
+  - name: Q48g           # local-only training's pick (eta 0.1, interior) is final: seeds 5-9 at eps2 (C1) ...
+    dataset: cifar10
+    eps: [eps0]
+    seeds: [5, 6, 7, 8, 9]
+    runs:
+      - {method: local, lr_local: 0.1}
+
+  - name: Q48h           # ... and eps 8 / 0.5 at the eps2 pick (M3), seeds 0-2
+    dataset: cifar10
+    eps: [8, 0.5]
+    seeds: [0, 1, 2]
+    runs:
+      - {method: local, lr_local: 0.1}
+
+  - name: Q48i           # learning-rate check at eps 8 / 0.5 (eta 0.05 there = main protocol, Q6)
+    dataset: cifar10
+    eps: [8, 0.5]
+    seeds: [0]
+    runs:
+      - {method: local, lr_local: 0.2}
