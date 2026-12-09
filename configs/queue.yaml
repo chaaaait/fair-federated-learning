@@ -983,6 +983,67 @@ blocks:
       - {method: fedper, rounds: 160, local_steps: 5, eval_every: 40, lr_local: 0.0125}
       - {method: fedavg, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.0125}
 
+  # ---- Learning-rate check at eps 8 and 0.5 (approved 9 Dec, 20:45). The eps 8 / 0.5 rows reused the eps-2 picks,
+  # ---- but local-only training's best rate moves one grid step with eps (CIFAR-10: 0.2 at eps 8, 0.05 at eps 0.5;
+  # ---- the eps-2 pick is 0.1). Every mechanism with eps 8 / 0.5 rows gets one grid step either side of its eps-2 pick,
+  # ---- seed 0, picked on validation mean; the pick itself is the seed-0 run of B3 / B4. A neighbour that wins is a new
+  # ---- edge and gets one more step; the B3 / B4 seeds then move to the per-eps pick.
+  - name: Q48p           # ACSIncome eps 8 / 0.5 (delta 1e-6, as B4): neighbours of each eps-2 pick; B4 seed 0 is the centre
+    dataset: acsincome
+    eps: [8, 0.5]
+    seeds: [0]
+    runs:
+      - {method: local, lr_local: 3.2, delta: 1.0e-6}                       # pick 1.6; 0.8 exists (B4 tail check)
+      - {method: fedavg, lr_local: 0.8, delta: 1.0e-6}                      # fine-tuning view (pick 1.6)
+      - {method: fedavg, lr_local: 3.2, delta: 1.0e-6}                      # both views (fine-tuning 1.6, DP-FedAvg 6.4)
+      - {method: fedavg, lr_local: 12.8, delta: 1.0e-6}                     # DP-FedAvg view (pick 6.4)
+      - {method: fedper, lr_local: 3.2, delta: 1.0e-6}                      # pick 6.4
+      - {method: fedper, lr_local: 12.8, delta: 1.0e-6}
+      - {method: ifca, lr_local: 1.6, delta: 1.0e-6}                        # pick 3.2
+      - {method: ifca, lr_local: 6.4, delta: 1.0e-6}
+      - {method: mrmtl, lr_local: 0.8, mrmtl_lambda: 0.01, delta: 1.0e-6}   # pick 1.6
+      - {method: mrmtl, lr_local: 3.2, mrmtl_lambda: 0.01, delta: 1.0e-6}
+      - {method: perfedavg, perfedavg_alpha: 1.6, perfedavg_beta: 3.2, delta: 1.0e-6}    # pick (3.2, 6.4)
+      - {method: perfedavg, perfedavg_alpha: 6.4, perfedavg_beta: 12.8, delta: 1.0e-6}
+
+  - name: Q48q           # CIFAR-10 eps 8: each B3 pick (its seed-0 B3 run) and one grid step either side; local above 0.2
+    dataset: cifar10
+    eps: [8]
+    seeds: [0]
+    runs:
+      - {method: fedavg, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.1, ft_fraction: 0.75}   # fine-tuning pick
+      - {method: fedavg, rounds: 800, local_steps: 1, eval_every: 100, ft_fraction: 0.75}                 # rate 0.05 (default)
+      - {method: fedavg, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.2, ft_fraction: 0.75}
+      - {method: mrmtl, lr_local: 0.1, mrmtl_lambda: 0.001}                                               # MR-MTL pick
+      - {method: mrmtl, mrmtl_lambda: 0.001}                                                              # rate 0.05 (default)
+      - {method: mrmtl, lr_local: 0.2, mrmtl_lambda: 0.001}
+      - {method: fedavg, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.4}                     # DP-FedAvg pick
+      - {method: fedavg, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.2}
+      - {method: fedavg, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.8}
+      - {method: fedper, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.2}                     # FedPer pick (Q48n may move it)
+      - {method: fedper, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.1}
+      - {method: fedper, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.4}
+      - {method: local, lr_local: 0.4}                                                                    # 0.2 beat 0.1 and 0.05 here
+
+  - name: Q48r           # CIFAR-10 eps 0.5: the same, and local below 0.05
+    dataset: cifar10
+    eps: [0.5]
+    seeds: [0]
+    runs:
+      - {method: fedavg, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.1, ft_fraction: 0.75}   # fine-tuning pick
+      - {method: fedavg, rounds: 800, local_steps: 1, eval_every: 100, ft_fraction: 0.75}                 # rate 0.05 (default)
+      - {method: fedavg, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.2, ft_fraction: 0.75}
+      - {method: mrmtl, lr_local: 0.1, mrmtl_lambda: 0.001}                                               # MR-MTL pick
+      - {method: mrmtl, mrmtl_lambda: 0.001}                                                              # rate 0.05 (default)
+      - {method: mrmtl, lr_local: 0.2, mrmtl_lambda: 0.001}
+      - {method: fedavg, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.4}                     # DP-FedAvg pick
+      - {method: fedavg, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.2}
+      - {method: fedavg, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.8}
+      - {method: fedper, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.2}                     # FedPer pick (Q48n may move it)
+      - {method: fedper, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.1}
+      - {method: fedper, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.4}
+      - {method: local, lr_local: 0.025}                                                                  # 0.05 beat 0.1 and 0.2 here
+
   # ---- Stage B for CIFAR-10 (approved 8 Dec), settled mechanisms first.
   - name: Q49a           # B1: fine-tuning and MR-MTL at their picks, seeds 1-9 (eps2)
     dataset: cifar10
@@ -999,6 +1060,8 @@ blocks:
     runs:
       - {method: fedavg, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.4}
 
+  # ---- PROVISIONAL until the rate check (Q48q-r, which runs seed 0) is analysed: where a neighbour wins at eps 8 or
+  # ---- 0.5, seeds 1-2 move to that rate (or wait for one more grid step) before this block starts.
   - name: Q49c           # B3: eps 8 and 0.5 at the eps-2 picks, seeds 0-2 (local-only is Q48h; FedPer follows in Q49g)
     dataset: cifar10
     eps: [8, 0.5]
@@ -1034,7 +1097,7 @@ blocks:
     runs:
       - {method: fedper, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.2}
 
-  - name: Q49g           # B3: FedPer at eps 8 and 0.5, seeds 0-2
+  - name: Q49g           # B3: FedPer at eps 8 and 0.5, seeds 0-2 (seed 0 runs in Q48q-r; the rate also waits for Q48q-r)
     dataset: cifar10
     eps: [8, 0.5]
     seeds: [0, 1, 2]
