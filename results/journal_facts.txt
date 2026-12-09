@@ -252,75 +252,79 @@ base cell by partition draw:
  0.3              42                     -6.8                       -0.3
 
 == F. WP1 picks after night 1 (CIFAR-10, eps 2, seed 0, by validation mean; results/wp1_selection.csv) ==
-fedavg     top 3: R800 S1 lr0.4: val 40.3/32.4 test 40.5/30.6 PICK | R800 S1 lr0.2: val 37.4/28.7 test 37.9/29.4 | R800 S1 lr0.1: val 37.3/26.9 test 38.2/28.3
-fedper     top 3: R160 S5 lr0.2: val 56.5/31.6 test 55.8/33.4 PICK | R160 S5 lr0.1: val 55.9/36.0 test 56.1/39.7 | R800 S1 lr0.1: val 55.9/34.5 test 56.3/40.5
-finetune   top 3: R800 S1 lr0.1 ft0.75: val 55.9/35.4 test 56.0/38.2 PICK | R800 S1 lr0.1 ft0.5: val 55.4/34.1 test 55.8/37.0 | R800 S1 lr0.05 ft0.9: val 55.3/32.9 test 55.8/37.0
-ifca       top 3: R40 S20 lr0.05 k10: val 52.2/32.0 test 52.9/38.7 PICK | R40 S20 lr0.05 k5: val 46.2/22.8 test 47.0/23.1 | R40 S20 lr0.05 k3: val 44.2/23.0 test 45.5/24.8
+fedavg     top 3: R800 S1 lr0.4: val 40.3/32.4 test 40.5/30.6 PICK | R800 S1 lr0.8: val 39.2/30.8 test 39.4/30.1 | R800 S1 lr0.2: val 37.4/28.7 test 37.9/29.4
+fedper     top 3: R800 S1 lr0.2: val 57.0/31.0 test 57.3/37.7 PICK | R160 S5 lr0.2: val 56.5/31.6 test 55.8/33.4 | R160 S5 lr0.1: val 55.9/36.0 test 56.1/39.7
+finetune   top 3: R800 S1 lr0.1 ft0.75: val 55.9/35.4 test 56.0/38.2 PICK | R800 S1 lr0.1 ft0.9: val 55.8/34.8 test 56.2/38.6 | R160 S5 lr0.1 ft0.75: val 55.5/31.9 test 55.9/38.0
+ifca       top 3: R40 S20 lr0.1 k10: val 53.0/30.7 test 53.6/30.0 PICK | R40 S20 lr0.05 k10: val 52.2/32.0 test 52.9/38.7 | R40 S20 lr0.05 k20: val 51.8/31.4 test 52.4/32.1
 local      top 3: R40 S20 lr0.1: val 56.2/33.1 test 56.4/38.5 PICK | R40 S20 lr0.2: val 56.1/32.9 test 56.3/37.0 | R40 S20 lr0.05: val 55.8/35.9 test 56.2/39.6
-mrmtl      top 3: R40 S20 lr0.1 lam0.01: val 55.7/32.8 test 55.8/38.6 PICK | R40 S20 lr0.05 lam0.01: val 55.4/35.3 test 55.9/39.5 | R160 S5 lr0.1 lam0.1: val 54.8/32.9 test 55.5/38.5
+mrmtl      top 3: R40 S20 lr0.1 lam0.001: val 56.2/33.3 test 56.3/38.2 PICK | R160 S5 lr0.1 lam0.01: val 55.7/34.2 test 56.7/36.8 | R40 S20 lr0.1 lam0.01: val 55.7/32.8 test 55.8/38.6
 perfedavg  top 3: R40 S20 lr0.05 ms20 pa0.06 pb0.1: val 53.9/35.2 test 54.6/40.1 PICK | R40 S20 lr0.05 ms20 pa0.12 pb0.2: val 53.6/35.6 test 54.2/39.3 | R40 S20 lr0.05 ms40 pa0.03 pb0.05: val 53.1/32.3 test 54.2/33.3
 
 == G. CIFAR-10: where the cost of DP comes from, by learning rate (seed 0; test mean/worst10, val mean) ==
 (each condition at its own best learning rate on validation: clipping cost = no DP - clipping only, noise cost = clipping only - eps 2)
 -- Local only
-   no DP     0.05: 62.3/42.5 (val 61.6)  0.1: 60.7/44.5 (val 59.5)  0.2: 59.0/41.3 (val 58.2)  0.4: 59.1/40.9 (val 58.2)
-   clip only 0.05: 59.8/45.6 (val 58.9)  0.1: 61.5/45.8 (val 60.2)  0.2: 63.7/47.3 (val 62.3)  0.4: 65.1/46.7 (val 63.9)
+   no DP     0.025: 63.6/44.4 (val 63.0)  0.05: 62.3/42.5 (val 61.6)  0.1: 60.7/44.5 (val 59.5)  0.2: 59.0/41.3 (val 58.2)  0.4: 59.1/40.9 (val 58.2)
+   clip only 0.05: 59.8/45.6 (val 58.9)  0.1: 61.5/45.8 (val 60.2)  0.2: 63.7/47.3 (val 62.3)  0.4: 65.1/46.7 (val 63.9)  0.8: 64.8/44.9 (val 64.0)  1.6: 64.1/44.7 (val 62.9)
    eps 2     0.025: 54.8/38.8 (val 54.7)  0.05: 56.2/39.6 (val 55.8)  0.1: 56.4/38.5 (val 56.2)  0.2: 56.3/37.0 (val 56.1)
-   best: no DP lr0.05 62.3 | clip only lr0.4 65.1 | eps 2 lr0.1 56.4 => clipping cost -2.8, noise cost +8.7, total +5.9 (worst10: -4.2 / +8.2); pick at grid edge for: no DP, clip only
+   best: no DP lr0.025 63.6 | clip only lr0.8 64.8 | eps 2 lr0.1 56.4 => clipping cost -1.3, noise cost +8.4, total +7.2 (worst10: -0.5 / +6.4); pick at grid edge for: no DP
 -- FedPer S5
-   no DP     0.05: 64.5/47.5 (val 63.5)  0.1: 62.6/45.3 (val 61.9)  0.2: 61.0/46.6 (val 61.0)  0.4: 59.8/44.9 (val 59.1)
-   clip only 0.05: 55.3/40.6 (val 54.9)  0.1: 58.8/45.8 (val 58.4)  0.2: 61.8/48.2 (val 61.1)  0.4: 63.0/48.5 (val 62.7)
-   eps 2     0.025: 51.6/34.1 (val 51.3)  0.05: 54.3/38.7 (val 54.5)  0.1: 56.1/39.7 (val 55.9)  0.2: 55.8/33.4 (val 56.5)
-   best: no DP lr0.05 64.5 | clip only lr0.4 63.0 | eps 2 lr0.2 55.8 => clipping cost +1.5, noise cost +7.2, total +8.6 (worst10: -1.0 / +15.1); pick at grid edge for: no DP, clip only, eps 2
+   no DP     0.025: 65.5/48.9 (val 64.9)  0.05: 64.5/47.5 (val 63.5)  0.1: 62.6/45.3 (val 61.9)  0.2: 61.0/46.6 (val 61.0)  0.4: 59.8/44.9 (val 59.1)
+   clip only 0.05: 55.3/40.6 (val 54.9)  0.1: 58.8/45.8 (val 58.4)  0.2: 61.8/48.2 (val 61.1)  0.4: 63.0/48.5 (val 62.7)  0.8: 63.4/47.4 (val 63.7)  1.6: 62.2/46.3 (val 62.0)
+   eps 2     0.025: 51.6/34.1 (val 51.3)  0.05: 54.3/38.7 (val 54.5)  0.1: 56.1/39.7 (val 55.9)  0.2: 55.8/33.4 (val 56.5)  0.4: 53.2/22.7 (val 53.3)
+   best: no DP lr0.025 65.5 | clip only lr0.8 63.4 | eps 2 lr0.2 55.8 => clipping cost +2.0, noise cost +7.6, total +9.7 (worst10: +1.5 / +14.0); pick at grid edge for: no DP
 -- DP-FedAvg S1
-   no DP     0.05: 48.1/34.2 (val 46.7)  0.1: 50.5/36.6 (val 48.6)  0.2: 44.9/32.0 (val 44.0)  0.4: 39.1/27.1 (val 37.7)
-   clip only 0.05: 35.9/25.0 (val 34.4)  0.1: 38.8/27.2 (val 38.5)  0.2: 41.3/29.2 (val 41.1)  0.4: 46.6/32.0 (val 47.0)
-   eps 2     0.05: 35.2/22.9 (val 33.4)  0.1: 38.2/28.3 (val 37.3)  0.2: 38.0/29.4 (val 37.3)  0.4: 40.5/30.6 (val 40.3)
-   best: no DP lr0.1 50.5 | clip only lr0.4 46.6 | eps 2 lr0.4 40.5 => clipping cost +3.9, noise cost +6.1, total +10.0 (worst10: +4.6 / +1.4); pick at grid edge for: clip only, eps 2
+   no DP     0.025: 51.1/35.1 (val 50.8)  0.05: 48.1/34.2 (val 46.7)  0.1: 50.5/36.6 (val 48.6)  0.2: 44.9/32.0 (val 44.0)  0.4: 39.1/27.1 (val 37.7)
+   clip only 0.05: 35.9/25.0 (val 34.4)  0.1: 38.8/27.2 (val 38.5)  0.2: 41.3/29.2 (val 41.1)  0.4: 46.6/32.0 (val 47.0)  0.8: 50.1/42.0 (val 49.1)  1.6: 48.8/30.4 (val 47.5)
+   eps 2     0.05: 35.2/22.9 (val 33.4)  0.1: 38.2/28.3 (val 37.3)  0.2: 38.0/29.4 (val 37.3)  0.4: 40.5/30.6 (val 40.3)  0.8: 39.4/30.1 (val 39.2)  1.6: 37.8/22.6 (val 36.7)
+   best: no DP lr0.025 51.1 | clip only lr0.8 50.1 | eps 2 lr0.4 40.5 => clipping cost +1.1, noise cost +9.5, total +10.6 (worst10: -6.9 / +11.4); pick at grid edge for: no DP
 -- Fine-tuning S1 (share 10%)
-   no DP     0.05: 64.1/49.1 (val 63.9)  0.1: 61.3/45.1 (val 62.1)  0.2: 62.1/48.5 (val 62.5)  0.4: 60.5/43.9 (val 59.9)
-   clip only 0.05: 56.1/42.3 (val nan)  0.1: 59.1/43.5 (val 59.1)  0.2: 60.6/43.9 (val 60.4)  0.4: 61.4/47.2 (val 61.4)
-   eps 2     0.05: 53.3/38.1 (val 53.6)  0.1: 54.1/38.5 (val 54.0)  0.2: 54.0/38.5 (val 53.6)  0.4: 53.1/35.6 (val 52.7)
-   best: no DP lr0.05 64.1 | clip only lr0.4 61.4 | eps 2 lr0.1 54.1 => clipping cost +2.7, noise cost +7.3, total +10.0 (worst10: +1.9 / +8.7); pick at grid edge for: no DP, clip only
+   no DP     0.025: 63.7/48.8 (val 63.6)  0.05: 64.1/49.1 (val 63.9)  0.1: 61.3/45.1 (val 62.1)  0.2: 62.1/48.5 (val 62.5)  0.4: 60.5/43.9 (val 59.9)
+   clip only 0.05: 56.1/42.3 (val nan)  0.1: 59.1/43.5 (val 59.1)  0.2: 60.6/43.9 (val 60.4)  0.4: 61.4/47.2 (val 61.4)  0.8: 62.2/47.8 (val 62.4)  1.6: 60.7/44.3 (val 61.0)
+   eps 2     0.05: 53.3/38.1 (val 53.6)  0.1: 54.1/38.5 (val 54.0)  0.2: 54.0/38.5 (val 53.6)  0.4: 53.1/35.6 (val 52.7)  0.8: 50.2/27.8 (val 50.9)  1.6: 44.9/14.2 (val 45.3)
+   best: no DP lr0.05 64.1 | clip only lr0.8 62.2 | eps 2 lr0.1 54.1 => clipping cost +2.0, noise cost +8.0, total +10.0 (worst10: +1.3 / +9.3)
 
 == H. ACSIncome: learning rate (seed 0; test mean/worst10, val mean) ==
 -- Local only
    no DP     0.1: 78.9/76.0 (val 79.0)  0.2: 79.7/76.3 (val 79.8)  0.4: 79.6/76.0 (val 79.8)  0.8: 79.3/74.6 (val 79.4)
-   clip only 0.1: 76.7/72.6 (val 76.7)  0.2: 77.9/74.9 (val 77.9)  0.4: 78.6/75.6 (val 78.5)  0.8: 79.3/76.2 (val 79.3)
-   eps 2     0.1: 76.7/72.8 (val 76.8)  0.2: 78.0/75.0 (val 77.9)  0.4: 78.6/75.5 (val 78.6)  0.8: 79.2/75.7 (val 79.1)
-   best eps 2: lr0.8 79.2/75.7 | best no DP: lr0.4 79.6 => total cost of DP +0.4 | eps-2 pick at the top of the grid
+   clip only 0.1: 76.7/72.6 (val 76.7)  0.2: 77.9/74.9 (val 77.9)  0.4: 78.6/75.6 (val 78.5)  0.8: 79.3/76.2 (val 79.3)  1.6: 80.0/77.1 (val 80.0)
+   eps 2     0.1: 76.7/72.8 (val 76.8)  0.2: 78.0/75.0 (val 77.9)  0.4: 78.6/75.5 (val 78.6)  0.8: 79.2/75.7 (val 79.1)  1.6: 79.2/72.4 (val 79.2)  3.2: 78.8/69.7 (val 78.6)
+   best eps 2: lr1.6 79.2/72.4 | best no DP: lr0.4 79.6 => total cost of DP +0.4
 -- FedPer
-   no DP     0.1: 78.7/75.5 (val 78.7)  0.2: 80.0/76.7 (val 79.9)  0.4: 80.3/77.3 (val 80.2)  0.8: 80.4/77.4 (val 80.2)
-   clip only 0.1: 77.3/74.3 (val 77.2)  0.2: 77.7/74.6 (val 77.6)  0.4: 78.2/75.0 (val 78.2)  0.8: 78.8/75.6 (val 78.9)
-   eps 2     0.1: 77.3/74.3 (val 77.2)  0.2: 77.7/74.7 (val 77.6)  0.4: 78.2/75.0 (val 78.1)  0.8: 78.8/75.5 (val 78.9)
-   best eps 2: lr0.8 78.8/75.5 | best no DP: lr0.8 80.4 => total cost of DP +1.5 | eps-2 pick at the top of the grid
+   no DP     0.1: 78.7/75.5 (val 78.7)  0.2: 80.0/76.7 (val 79.9)  0.4: 80.3/77.3 (val 80.2)  0.8: 80.4/77.4 (val 80.2)  1.6: 80.2/76.4 (val 80.1)
+   clip only 0.1: 77.3/74.3 (val 77.2)  0.2: 77.7/74.6 (val 77.6)  0.4: 78.2/75.0 (val 78.2)  0.8: 78.8/75.6 (val 78.9)  6.4: 79.7/76.6 (val 79.7)
+   eps 2     0.1: 77.3/74.3 (val 77.2)  0.2: 77.7/74.7 (val 77.6)  0.4: 78.2/75.0 (val 78.1)  0.8: 78.8/75.5 (val 78.9)  1.6: 79.5/76.0 (val 79.5)  3.2: 79.7/76.4 (val 79.8)  6.4: 79.9/76.8 (val 80.0)  12.8: 79.3/73.8 (val 79.1)
+   best eps 2: lr6.4 79.9/76.8 | best no DP: lr0.8 80.4 => total cost of DP +0.4
 -- DP-FedAvg
-   no DP     0.1: 77.8/75.0 (val 77.9)  0.2: 79.0/75.3 (val 79.1)  0.4: 79.4/76.0 (val 79.3)  0.8: 79.5/75.9 (val 79.4)
-   clip only 0.1: 76.5/73.8 (val 76.5)  0.2: 76.9/73.9 (val 76.9)  0.4: 77.4/74.3 (val 77.5)  0.8: 78.3/74.9 (val 78.4)
-   eps 2     0.1: 76.5/73.8 (val 76.6)  0.2: 76.9/74.0 (val 76.9)  0.4: 77.5/74.3 (val 77.5)  0.8: 78.3/75.0 (val 78.4)
-   best eps 2: lr0.8 78.3/75.0 | best no DP: lr0.8 79.5 => total cost of DP +1.1 | eps-2 pick at the top of the grid
+   no DP     0.1: 77.8/75.0 (val 77.9)  0.2: 79.0/75.3 (val 79.1)  0.4: 79.4/76.0 (val 79.3)  0.8: 79.5/75.9 (val 79.4)  1.6: 79.6/76.6 (val 79.6)  3.2: 75.6/69.4 (val 75.5)
+   clip only 0.1: 76.5/73.8 (val 76.5)  0.2: 76.9/73.9 (val 76.9)  0.4: 77.4/74.3 (val 77.5)  0.8: 78.3/74.9 (val 78.4)  1.6: 79.1/75.4 (val 79.1)  6.4: 79.4/76.1 (val 79.4)
+   eps 2     0.1: 76.5/73.8 (val 76.6)  0.2: 76.9/74.0 (val 76.9)  0.4: 77.5/74.3 (val 77.5)  0.8: 78.3/75.0 (val 78.4)  1.6: 79.1/75.6 (val 79.2)  3.2: 79.4/75.9 (val 79.5)  6.4: 79.5/76.3 (val 79.5)  12.8: 79.3/76.1 (val 79.2)
+   best eps 2: lr6.4 79.5/76.3 | best no DP: lr1.6 79.6 => total cost of DP +0.2
 -- Fine-tuning
-   no DP     0.1: 78.9/76.0 (val 78.8)  0.2: 79.6/75.6 (val 79.6)  0.4: 79.7/75.3 (val 79.7)  0.8: 79.6/75.2 (val 79.7)
-   clip only 0.1: 77.3/74.2 (val 77.2)  0.2: 77.8/74.7 (val 77.6)  0.4: 78.5/75.4 (val 78.3)  0.8: 79.3/76.3 (val 79.2)
-   eps 2     0.1: 77.3/74.2 (val 77.2)  0.2: 77.8/74.5 (val 77.7)  0.4: 78.4/74.9 (val 78.4)  0.8: 79.2/75.9 (val 79.2)
-   best eps 2: lr0.8 79.2/75.9 | best no DP: lr0.4 79.7 => total cost of DP +0.5 | eps-2 pick at the top of the grid
+   no DP     0.1: 78.9/76.0 (val 78.8)  0.2: 79.6/75.6 (val 79.6)  0.4: 79.7/75.3 (val 79.7)  0.8: 79.6/75.2 (val 79.7)  1.6: 78.5/68.6 (val 78.6)  3.2: 72.9/57.0 (val 73.3)
+   clip only 0.1: 77.3/74.2 (val 77.2)  0.2: 77.8/74.7 (val 77.6)  0.4: 78.5/75.4 (val 78.3)  0.8: 79.3/76.3 (val 79.2)  1.6: 80.0/76.8 (val 79.9)  6.4: 80.0/76.2 (val 80.1)
+   eps 2     0.1: 77.3/74.2 (val 77.2)  0.2: 77.8/74.5 (val 77.7)  0.4: 78.4/74.9 (val 78.4)  0.8: 79.2/75.9 (val 79.2)  1.6: 79.8/76.2 (val 79.7)  3.2: 79.5/74.5 (val 79.5)  6.4: 78.9/71.6 (val 79.0)  12.8: 76.5/63.1 (val 76.5)
+   best eps 2: lr1.6 79.8/76.2 | best no DP: lr0.4 79.7 => total cost of DP -0.0
 -- IFCA
-   no DP     0.1: 77.8/75.0 (val 77.9)  0.2: 79.0/75.3 (val 79.1)  0.4: 79.4/76.0 (val 79.3)  0.8: 79.5/75.9 (val 79.4)
-   clip only 0.1: 76.7/73.7 (val 76.6)
-   eps 2     0.1: 77.0/74.1 (val 76.9)  0.2: 77.3/74.2 (val 77.3)  0.4: 77.8/74.3 (val 77.8)  0.8: 78.6/75.0 (val 78.6)
-   best eps 2: lr0.8 78.6/75.0 | best no DP: lr0.8 79.5 => total cost of DP +0.9 | eps-2 pick at the top of the grid
+   no DP     0.1: 77.8/75.0 (val 77.9)  0.2: 79.0/75.3 (val 79.1)  0.4: 79.4/76.0 (val 79.3)  0.8: 79.5/75.9 (val 79.4)  1.6: 79.9/76.8 (val 79.8)  3.2: 75.4/69.1 (val 75.3)
+   clip only 0.1: 76.7/73.7 (val 76.6)  3.2: 79.4/76.1 (val 79.5)
+   eps 2     0.1: 77.0/74.1 (val 76.9)  0.2: 77.3/74.2 (val 77.3)  0.4: 77.8/74.3 (val 77.8)  0.8: 78.6/75.0 (val 78.6)  1.6: 79.7/76.3 (val 79.8)  3.2: 80.0/76.4 (val 80.1)  6.4: 79.6/76.2 (val 79.7)
+   best eps 2: lr3.2 80.0/76.4 | best no DP: lr1.6 79.9 => total cost of DP -0.1
+-- MR-MTL lam 0.001
+   no DP     0.2: 79.7/76.3 (val 79.7)
+   eps 2     1.6: 79.3/72.8 (val 79.3)
 -- MR-MTL lam 0.01
    no DP     0.1: 78.9/76.1 (val 79.0)  0.2: 79.7/76.4 (val 79.8)  0.4: 79.4/75.7 (val 79.6)  0.8: 79.4/75.0 (val 79.6)
-   eps 2     0.1: 76.9/73.2 (val 77.0)  0.2: 77.9/74.8 (val 78.0)  0.4: 78.6/75.8 (val 78.5)  0.8: 79.2/76.1 (val 79.3)
-   best eps 2: lr0.8 79.2/76.1 | best no DP: lr0.2 79.7 => total cost of DP +0.5 | eps-2 pick at the top of the grid
+   clip only 1.6: 80.0/76.8 (val 79.9)
+   eps 2     0.1: 76.9/73.2 (val 77.0)  0.2: 77.9/74.8 (val 78.0)  0.4: 78.6/75.8 (val 78.5)  0.8: 79.2/76.1 (val 79.3)  1.6: 79.6/75.1 (val 79.6)  3.2: 79.0/71.6 (val 79.0)
 -- MR-MTL lam 0.1
    no DP     0.1: 78.9/75.9 (val 78.9)  0.2: 79.5/76.0 (val 79.6)  0.4: 79.2/75.3 (val 79.3)  0.8: 78.6/73.1 (val 78.6)
-   eps 2     0.1: 77.2/73.9 (val 77.2)  0.2: 77.8/74.8 (val 77.7)  0.4: 78.3/75.2 (val 78.2)  0.8: 78.8/75.7 (val 78.8)
-   best eps 2: lr0.8 78.8/75.7 | best no DP: lr0.2 79.5 => total cost of DP +0.8 | eps-2 pick at the top of the grid
+   eps 2     0.1: 77.2/73.9 (val 77.2)  0.2: 77.8/74.8 (val 77.7)  0.4: 78.3/75.2 (val 78.2)  0.8: 78.8/75.7 (val 78.8)  1.6: 79.1/75.6 (val 79.1)
+-- MR-MTL, joint pick over (lambda, lr): eps 2 lam0.01 lr1.6 79.6/75.1 | no DP lam0.01 lr0.2 79.7 => total cost of DP +0.1
 -- Per-FedAvg step sizes (alpha, beta)
-   eps inf (0.03,0.05): 76.6/73.6 (val 76.5)  (0.1,0.1): 77.7/74.3 (val 77.7)  (0.1,0.2): 78.8/75.4 (val 78.8)  (0.2,0.4): 79.6/76.2 (val 79.5)
-   eps 2   (0.03,0.05): 65.2/53.3 (val 65.1)  (0.1,0.1): 73.8/69.9 (val 73.9)  (0.1,0.2): 77.0/74.2 (val 76.9)  (0.2,0.4): 77.6/74.4 (val 77.5)
--- eps 2, each mechanism at its best rate, minus local-only training at its best rate (seed 0): FedPer -0.4/-0.2; DP-FedAvg -0.9/-0.7; Fine-tuning -0.0/+0.2; IFCA -0.6/-0.7; MR-MTL lam 0.01 +0.0/+0.4; MR-MTL lam 0.1 -0.4/+0.0
+   eps inf (0.03,0.05): 76.6/73.6 (val 76.5)  (0.1,0.1): 77.7/74.3 (val 77.7)  (0.1,0.2): 78.8/75.4 (val 78.8)  (0.2,0.4): 79.6/76.2 (val 79.5)  (0.4,0.8): 79.6/75.7 (val 79.6)  (0.8,1.6): 79.0/75.4 (val 78.9)
+   eps 2   (0.03,0.05): 65.2/53.3 (val 65.1)  (0.1,0.1): 73.8/69.9 (val 73.9)  (0.1,0.2): 77.0/74.2 (val 76.9)  (0.2,0.4): 77.6/74.4 (val 77.5)  (0.4,0.8): 78.3/74.9 (val 78.3)  (0.8,1.6): 79.2/76.0 (val 79.1)  (1.6,3.2): 79.8/76.3 (val 79.8)  (3.2,6.4): 79.6/75.0 (val 79.8)
+   best eps 2: (3.2, 6.4) 79.6/75.0 | best no DP: (0.4, 0.8) 79.6 | eps-2 pick at the top of the grid
+-- eps 2, each mechanism at its best rate, minus local-only training at its best rate (seed 0): FedPer +0.8/+4.3; DP-FedAvg +0.3/+3.8; Fine-tuning +0.6/+3.7; IFCA +0.8/+4.0; MR-MTL +0.5/+2.6; Per-FedAvg +0.5/+2.5
 
 == I. Clipping diagnostic (eps 2, seed 0, C = 1; means over training and clients) ==
 (frac clipped = share of per-example gradients clipped; grad norm = their norm before clipping, in units of C; cos / norm ratio = clipped against unclipped batch sum; DP-FedAvg runs: federated part only)
@@ -335,40 +339,73 @@ acsincome fedper-diag                frac clipped 0.47 (clients 0.11-0.66) | gra
 acsincome fedavg-diag                frac clipped 0.48 (clients 0.28-0.58) | grad norm 2.0 (first/last stretch 1.0/2.9) | cos 0.08 | norm ratio 0.342
 
 == J. Tuned comparison at the 24-Nov picks (CIFAR-10, eps 2; check against the 7 Dec analysis) ==
-Local only   [local-lr0.1] seeds [0, 1, 2, 3, 4]: mean 56.2 +- 0.4 | worst10 37.2 +- 1.6 | worst25 41.6 +- 0.7
+Local only   [local-lr0.1] seeds [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]: mean 56.2 +- 0.4 | worst10 38.0 +- 1.5 | worst25 41.9 +- 0.9
 FedPer       [fedper-R160-S5-lr0.1] seeds [0, 1, 2, 3, 4]: mean 55.6 +- 0.7 | worst10 39.2 +- 1.3 | worst25 42.6 +- 0.9
 Fine-tuning  [fedavg-R800-S1-ft0.5] seeds [0, 1, 2, 3, 4]: mean 55.0 +- 0.4 | worst10 37.4 +- 1.4 | worst25 41.1 +- 0.5
 MR-MTL       [mrmtl-lam0.01] seeds [0, 1, 2, 3, 4]: mean 55.7 +- 0.5 | worst10 37.9 +- 1.3 | worst25 41.7 +- 0.6
 Per-FedAvg   [perfedavg-ms20] seeds [0, 1, 2, 3, 4]: mean 52.1 +- 1.2 | worst10 33.1 +- 4.9 | worst25 38.2 +- 2.4
 IFCA         [ifca-k5] seeds [0, 1, 2, 3, 4]: mean 48.8 +- 1.2 | worst10 26.1 +- 5.5 | worst25 33.8 +- 3.0
 DP-FedAvg    [fedavg-R800-S1-lr0.2] seeds [0, 1, 2, 3, 4]: mean 37.0 +- 0.6 | worst10 26.4 +- 1.8 | worst25 29.4 +- 1.3
-clients: n_train 540-3839; size groups of 7/6/7; weakest client under local-only training: #11 (n_train 2017, label entropy 2.74 bits, accuracy 37.1)
+clients: n_train 540-3839; size groups of 7/6/7; weakest client under local-only training: #2 (n_train 718, label entropy 2.60 bits, accuracy 37.9)
 FedPer       minus local: mean (all, n=5) -0.6 [-1.0, -0.2] 0/5 | mean (seeds>=1, n=4) -0.7 [-1.2, -0.1] 0/4 | worst10 (all, n=5) +2.0 [+0.1, +3.9] 5/5 | worst10 (seeds>=1, n=4) +2.2 [-0.5, +4.8] 4/4 | worst25 (all, n=5) +1.0 [+0.1, +1.8] 4/5 | worst25 (seeds>=1, n=4) +0.8 [-0.3, +2.0] 3/4
-               who gains: 9/20 clients better off | by size: smallest -0.0 [-1.0, +1.0] 2/5; middle +0.2 [-0.5, +0.9] 4/5; largest -1.9 [-3.2, -0.5] 0/5 | Spearman(gain, n_train) -0.39, (gain, label entropy) +0.12 | weakest client +4.4
+               who gains: 9/20 clients better off | by size: smallest -0.0 [-1.0, +1.0] 2/5; middle +0.2 [-0.5, +0.9] 4/5; largest -1.9 [-3.2, -0.5] 0/5 | Spearman(gain, n_train) -0.39, (gain, label entropy) +0.12 | weakest client +1.8
 Fine-tuning  minus local: mean (all, n=5) -1.1 [-1.4, -0.9] 0/5 | mean (seeds>=1, n=4) -1.2 [-1.6, -0.8] 0/4 | worst10 (all, n=5) +0.1 [-3.1, +3.4] 2/5 | worst10 (seeds>=1, n=4) +0.3 [-4.4, +5.1] 2/4 | worst25 (all, n=5) -0.5 [-1.8, +0.9] 2/5 | worst25 (seeds>=1, n=4) -0.7 [-2.5, +1.2] 1/4
-               who gains: 4/20 clients better off | by size: smallest -0.0 [-0.3, +0.3] 2/5; middle -1.6 [-2.3, -0.8] 0/5; largest -1.9 [-2.8, -0.9] 0/5 | Spearman(gain, n_train) -0.57, (gain, label entropy) -0.18 | weakest client -0.7
+               who gains: 4/20 clients better off | by size: smallest -0.0 [-0.3, +0.3] 2/5; middle -1.6 [-2.3, -0.8] 0/5; largest -1.9 [-2.8, -0.9] 0/5 | Spearman(gain, n_train) -0.57, (gain, label entropy) -0.18 | weakest client +1.0
 MR-MTL       minus local: mean (all, n=5) -0.5 [-0.7, -0.2] 0/5 | mean (seeds>=1, n=4) -0.5 [-0.8, -0.1] 0/4 | worst10 (all, n=5) +0.7 [-0.7, +2.1] 4/5 | worst10 (seeds>=1, n=4) +0.6 [-1.5, +2.7] 3/4 | worst25 (all, n=5) +0.1 [-0.6, +0.9] 3/5 | worst25 (seeds>=1, n=4) +0.0 [-0.9, +0.9] 2/4
-               who gains: 4/20 clients better off | by size: smallest +0.0 [-0.3, +0.4] 2/5; middle -0.6 [-0.9, -0.2] 0/5; largest -0.9 [-1.4, -0.3] 0/5 | Spearman(gain, n_train) -0.47, (gain, label entropy) +0.04 | weakest client +0.4
+               who gains: 4/20 clients better off | by size: smallest +0.0 [-0.3, +0.4] 2/5; middle -0.6 [-0.9, -0.2] 0/5; largest -0.9 [-1.4, -0.3] 0/5 | Spearman(gain, n_train) -0.47, (gain, label entropy) +0.04 | weakest client +1.0
 Per-FedAvg   minus local: mean (all, n=5) -4.1 [-5.0, -3.1] 0/5 | mean (seeds>=1, n=4) -4.1 [-5.5, -2.7] 0/4 | worst10 (all, n=5) -4.1 [-10.6, +2.5] 1/5 | worst10 (seeds>=1, n=4) -4.2 [-13.9, +5.5] 1/4 | worst25 (all, n=5) -3.4 [-6.1, -0.6] 0/5 | worst25 (seeds>=1, n=4) -3.8 [-7.5, -0.1] 0/4
-               who gains: 2/20 clients better off | by size: smallest -1.6 [-3.3, +0.0] 0/5; middle -5.2 [-6.2, -4.2] 0/5; largest -5.5 [-7.8, -3.3] 0/5 | Spearman(gain, n_train) -0.52, (gain, label entropy) -0.04 | weakest client -3.9
+               who gains: 2/20 clients better off | by size: smallest -1.6 [-3.3, +0.0] 0/5; middle -5.2 [-6.2, -4.2] 0/5; largest -5.5 [-7.8, -3.3] 0/5 | Spearman(gain, n_train) -0.52, (gain, label entropy) -0.04 | weakest client -3.7
 IFCA         minus local: mean (all, n=5) -7.4 [-8.9, -5.9] 0/5 | mean (seeds>=1, n=4) -6.9 [-7.4, -6.4] 0/4 | worst10 (all, n=5) -11.2 [-17.3, -5.0] 0/5 | worst10 (seeds>=1, n=4) -10.1 [-18.0, -2.2] 0/4 | worst25 (all, n=5) -7.8 [-10.9, -4.7] 0/5 | worst25 (seeds>=1, n=4) -7.5 [-12.0, -3.0] 0/4
-               who gains: 0/20 clients better off | by size: smallest -9.5 [-12.5, -6.6] 0/5; middle -7.0 [-13.2, -0.9] 0/5; largest -5.6 [-7.4, -3.8] 0/5 | Spearman(gain, n_train) +0.56, (gain, label entropy) +0.39 | weakest client -0.3
+               who gains: 0/20 clients better off | by size: smallest -9.5 [-12.5, -6.6] 0/5; middle -7.0 [-13.2, -0.9] 0/5; largest -5.6 [-7.4, -3.8] 0/5 | Spearman(gain, n_train) +0.56, (gain, label entropy) +0.39 | weakest client -10.3
 DP-FedAvg    minus local: mean (all, n=5) -19.2 [-19.7, -18.6] 0/5 | mean (seeds>=1, n=4) -19.3 [-19.5, -19.2] 0/4 | worst10 (all, n=5) -10.8 [-13.4, -8.2] 0/5 | worst10 (seeds>=1, n=4) -11.3 [-14.7, -7.8] 0/4 | worst25 (all, n=5) -12.2 [-14.0, -10.4] 0/5 | worst25 (seeds>=1, n=4) -12.7 [-14.4, -11.0] 0/4
-               who gains: 1/20 clients better off | by size: smallest -16.4 [-17.8, -14.9] 0/5; middle -26.1 [-28.7, -23.6] 0/5; largest -15.9 [-16.9, -15.0] 0/5 | Spearman(gain, n_train) -0.07, (gain, label entropy) +0.78 | weakest client -5.9
+               who gains: 1/20 clients better off | by size: smallest -16.4 [-17.8, -14.9] 0/5; middle -26.1 [-28.7, -23.6] 0/5; largest -15.9 [-16.9, -15.0] 0/5 | Spearman(gain, n_train) -0.07, (gain, label entropy) +0.78 | weakest client +0.6
 Holm-adjusted p (all seeds, family of 18): DP-FedAvg mean 0.000; DP-FedAvg worst25 0.001; IFCA mean 0.002; Fine-tuning mean 0.005; DP-FedAvg worst10 0.005; Per-FedAvg mean 0.005; IFCA worst25 0.027; MR-MTL mean 0.049; IFCA worst10 0.071; FedPer mean 0.171; Per-FedAvg worst25 0.216; FedPer worst25 0.223; FedPer worst10 0.258; Per-FedAvg worst10 0.792; MR-MTL worst10 0.991; Fine-tuning worst25 1.000; MR-MTL worst25 1.000; Fine-tuning worst10 1.000
 
 == K. Tuned comparison at the current picks (results/wp1_selection.csv; CIFAR-10, eps 2) ==
 DP-FedAvg    [fedavg-R800-S1-lr0.4] seeds [0]: mean 40.5 | worst10 30.6 | worst25 32.5
-FedPer       [fedper-R160-S5-lr0.2] seeds [0]: mean 55.8 | worst10 33.4 | worst25 39.6
+FedPer       [fedper-R800-S1-lr0.2] seeds [0]: mean 57.3 | worst10 37.7 | worst25 42.2
 Fine-tuning  [fedavg-R800-S1-lr0.1-ft0.75] seeds [0]: mean 56.0 | worst10 38.2 | worst25 41.4
-IFCA         [ifca-k10] seeds [0]: mean 52.9 | worst10 38.7 | worst25 40.0
-Local only   [local-lr0.1] seeds [0, 1, 2, 3, 4]: mean 56.2 +- 0.4 | worst10 37.2 +- 1.6 | worst25 41.6 +- 0.7
-MR-MTL       [mrmtl-lr0.1-lam0.01] seeds [0]: mean 55.8 | worst10 38.6 | worst25 40.9
+IFCA         [ifca-lr0.1-k10] seeds [0]: mean 53.6 | worst10 30.0 | worst25 37.4
+Local only   [local-lr0.1] seeds [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]: mean 56.2 +- 0.4 | worst10 38.0 +- 1.5 | worst25 41.9 +- 0.9
+MR-MTL       [mrmtl-lr0.1-lam0.001] seeds [0]: mean 56.3 | worst10 38.2 | worst25 41.4
 Per-FedAvg   [perfedavg-ms20-pa0.06-pb0.1] seeds [0]: mean 54.6 | worst10 40.1 | worst25 42.9
-clients: n_train 540-3839; size groups of 7/6/7; weakest client under local-only training: #11 (n_train 2017, label entropy 2.74 bits, accuracy 37.1)
+clients: n_train 540-3839; size groups of 7/6/7; weakest client under local-only training: #2 (n_train 718, label entropy 2.60 bits, accuracy 37.9)
 DP-FedAvg    minus local: fewer than two common seeds
 FedPer       minus local: fewer than two common seeds
 Fine-tuning  minus local: fewer than two common seeds
 IFCA         minus local: fewer than two common seeds
 MR-MTL       minus local: fewer than two common seeds
 Per-FedAvg   minus local: fewer than two common seeds
+
+== L. ACSIncome final rerun at the tuned settings (stage B4, queue Q50a-d; private runs delta 1e-6) ==
+(eps 8 / 2 / 0.5 and clipping only at the eps-2 pick, no DP at the no-DP pick; mean / worst-10% of client test accuracy, mean +- SD over seeds, n = seeds; 'local 0.8' = local-only training at its runner-up rate)
+Local only   [local-lr1.6 | no DP local-lr0.4] no DP 79.7+-0.2/75.7+-0.9 (n=3)  clip only 80.0+-0.0/77.1+-0.0 (n=3)  eps 8 79.9+-0.1/76.2+-1.0 (n=3)  eps 2 79.3+-0.2/73.4+-1.2 (n=3)  eps 0.5 76.7+-0.2/64.6+-1.3 (n=3)
+FedPer       [fedper-lr6.4 | no DP fedper-lr0.8] no DP 80.5+-0.1/77.4+-0.0 (n=3)  clip only 79.9+-0.2/76.8+-0.2 (n=3)  eps 8 79.9+-0.1/76.7+-0.3 (n=3)  eps 2 79.9+-0.0/76.7+-0.2 (n=3)  eps 0.5 77.3+-0.2/58.7+-1.2 (n=3)
+Fine-tuning  [fedavg-lr1.6 | no DP fedavg-lr0.4] no DP 79.8+-0.1/75.5+-0.2 (n=3)  clip only 80.0+-0.1/76.8+-0.3 (n=3)  eps 8 79.9+-0.0/76.6+-0.2 (n=3)  eps 2 79.7+-0.0/76.1+-0.4 (n=3)  eps 0.5 78.3+-0.2/69.7+-2.3 (n=3)
+MR-MTL       [mrmtl-lr1.6-lam0.01 | no DP mrmtl-lr0.2-lam0.01] no DP 79.8+-0.1/76.4+-0.4 (n=3)  clip only 79.9+-0.1/76.6+-0.2 (n=3)  eps 8 79.9+-0.0/76.5+-0.1 (n=3)  eps 2 79.7+-0.1/75.9+-0.8 (n=3)  eps 0.5 78.0+-0.2/68.9+-1.0 (n=3)
+Per-FedAvg   [perfedavg-pa3.2-pb6.4 | no DP perfedavg-pa0.4-pb0.8] no DP 79.6+-0.1/75.9+-0.2 (n=3)  clip only 80.1+-0.1/76.6+-0.2 (n=3)  eps 8 79.8+-0.2/75.1+-0.8 (n=3)  eps 2 79.5+-0.2/73.8+-1.3 (n=3)  eps 0.5 77.7+-0.1/64.3+-2.0 (n=3)
+IFCA         [ifca-lr3.2 | no DP ifca-lr1.6] no DP 79.9+-0.2/77.0+-0.2 (n=3)  clip only 79.7+-0.3/76.4+-0.4 (n=3)  eps 8 80.1+-0.1/76.6+-0.2 (n=3)  eps 2 80.1+-0.2/76.5+-0.3 (n=3)  eps 0.5 79.5+-0.2/75.4+-0.6 (n=3)
+DP-FedAvg    [fedavg-lr6.4 | no DP fedavg-lr1.6] no DP 79.8+-0.1/76.9+-0.2 (n=3)  clip only 79.6+-0.1/76.3+-0.2 (n=3)  eps 8 79.5+-0.0/76.2+-0.1 (n=3)  eps 2 79.4+-0.0/76.1+-0.1 (n=3)  eps 0.5 79.2+-0.1/75.9+-0.2 (n=3)
+Local 0.8    [local-lr0.8 | no DP None] clip only 79.3+-0.0/76.3+-0.1 (n=3)  eps 8 79.4+-0.0/76.5+-0.2 (n=3)  eps 2 79.2+-0.0/75.7+-0.5 (n=3)  eps 0.5 77.6+-0.1/68.2+-0.5 (n=3)
+-- cost of DP at eps 2 (mean accuracy, averaged over seeds): total = no DP - eps 2; clipping = no DP - clip only; noise = clip only - eps 2
+   Local only   total +0.4  clipping -0.3  noise +0.7
+   FedPer       total +0.6  clipping +0.6  noise +0.0
+   Fine-tuning  total +0.1  clipping -0.2  noise +0.3
+   MR-MTL       total +0.1  clipping -0.2  noise +0.2
+   Per-FedAvg   total +0.0  clipping -0.5  noise +0.6
+   IFCA         total -0.1  clipping +0.2  noise -0.3
+   DP-FedAvg    total +0.3  clipping +0.2  noise +0.1
+-- minus Local only, paired by seed: mean / worst-10% difference [95% CI], seeds ahead on worst-10%
+   FedPer       no DP: +0.8 [+0.4,+1.3] / +1.7 [-0.5,+3.9] 3/3 | eps 8: +0.0 [-0.2,+0.3] / +0.6 [-1.9,+3.0] 2/3 | eps 2: +0.6 [+0.2,+1.1] / +3.4 [+0.0,+6.7] 3/3 | eps 0.5: +0.6 [+0.1,+1.1] / -6.0 [-9.7,-2.3] 0/3
+   Fine-tuning  no DP: +0.1 [-0.2,+0.4] / -0.2 [-2.4,+2.0] 1/3 | eps 8: +0.0 [-0.3,+0.4] / +0.4 [-1.9,+2.7] 2/3 | eps 2: +0.4 [+0.0,+0.8] / +2.8 [+0.3,+5.3] 3/3 | eps 0.5: +1.6 [+0.7,+2.5] / +5.0 [-2.2,+12.2] 3/3
+   MR-MTL       no DP: +0.1 [-0.2,+0.3] / +0.7 [-0.6,+2.0] 3/3 | eps 8: +0.1 [-0.2,+0.3] / +0.3 [-1.9,+2.6] 2/3 | eps 2: +0.4 [+0.2,+0.6] / +2.5 [+1.2,+3.9] 3/3 | eps 0.5: +1.3 [+0.5,+2.2] / +4.3 [-0.7,+9.3] 3/3
+   Per-FedAvg   no DP: -0.2 [-0.6,+0.3] / +0.2 [-1.8,+2.1] 1/3 | eps 8: -0.1 [-0.6,+0.4] / -1.1 [-5.4,+3.3] 1/3 | eps 2: +0.2 [-0.4,+0.9] / +0.4 [-4.6,+5.4] 1/3 | eps 0.5: +1.0 [+0.7,+1.2] / -0.3 [-3.5,+2.9] 1/3
+   IFCA         no DP: +0.2 [-0.6,+1.1] / +1.2 [-1.3,+3.8] 3/3 | eps 8: +0.2 [-0.2,+0.6] / +0.4 [-1.6,+2.4] 2/3 | eps 2: +0.8 [+0.1,+1.4] / +3.1 [+0.1,+6.1] 3/3 | eps 0.5: +2.8 [+1.9,+3.8] / +10.8 [+6.4,+15.2] 3/3
+   DP-FedAvg    no DP: +0.1 [-0.4,+0.5] / +1.2 [-1.3,+3.7] 3/3 | eps 8: -0.4 [-0.7,-0.0] / -0.0 [-2.6,+2.6] 1/3 | eps 2: +0.1 [-0.4,+0.6] / +2.7 [-0.5,+6.0] 3/3 | eps 0.5: +2.5 [+1.9,+3.1] / +11.2 [+7.9,+14.5] 3/3
+-- minus Local 0.8, paired by seed: mean / worst-10% difference [95% CI], seeds ahead on worst-10%
+   FedPer       eps 8: +0.5 [+0.4,+0.7] / +0.2 [-0.8,+1.3] 2/3 | eps 2: +0.8 [+0.6,+0.9] / +1.0 [-0.9,+2.8] 3/3 | eps 0.5: -0.3 [-0.9,+0.3] / -9.5 [-12.6,-6.5] 0/3
+   Fine-tuning  eps 8: +0.5 [+0.4,+0.6] / +0.1 [-0.2,+0.4] 2/3 | eps 2: +0.5 [+0.5,+0.6] / +0.4 [-0.3,+1.1] 3/3 | eps 0.5: +0.7 [+0.1,+1.3] / +1.5 [-4.6,+7.5] 2/3
+   MR-MTL       eps 8: +0.6 [+0.5,+0.6] / +0.0 [-0.2,+0.2] 2/3 | eps 2: +0.5 [+0.4,+0.7] / +0.2 [-1.3,+1.6] 2/3 | eps 0.5: +0.4 [-0.1,+0.9] / +0.7 [-2.6,+4.0] 2/3
+   Per-FedAvg   eps 8: +0.4 [+0.0,+0.8] / -1.4 [-4.0,+1.2] 0/3 | eps 2: +0.3 [-0.1,+0.8] / -2.0 [-5.3,+1.4] 0/3 | eps 0.5: +0.1 [-0.1,+0.2] / -3.9 [-8.1,+0.4] 0/3
+   IFCA         eps 8: +0.7 [+0.4,+1.0] / +0.1 [-0.1,+0.3] 3/3 | eps 2: +0.9 [+0.4,+1.4] / +0.7 [-1.0,+2.4] 2/3 | eps 0.5: +1.9 [+1.3,+2.6] / +7.2 [+4.6,+9.9] 3/3
+   DP-FedAvg    eps 8: +0.1 [+0.0,+0.2] / -0.4 [-1.1,+0.4] 1/3 | eps 2: +0.2 [+0.1,+0.4] / +0.4 [-1.2,+1.9] 2/3 | eps 0.5: +1.6 [+1.3,+1.9] / +7.7 [+6.1,+9.2] 3/3
