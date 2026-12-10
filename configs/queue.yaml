@@ -1060,8 +1060,8 @@ blocks:
     runs:
       - {method: fedavg, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.4}
 
-  # ---- PROVISIONAL until the rate check (Q48q-r, which runs seed 0) is analysed: where a neighbour wins at eps 8 or
-  # ---- 0.5, seeds 1-2 move to that rate (or wait for one more grid step) before this block starts.
+  # ---- Ran at the eps-2 picks (seeds 1-2) before the rate check was analysed. Every mechanism's best rate at eps 8 / 0.5
+  # ---- moved one step, so these rows (and Q49g's) show the eps-2 rates carried over; B3 at the per-eps picks is Q49m-n.
   - name: Q49c           # B3: eps 8 and 0.5 at the eps-2 picks, seeds 0-2 (local-only is Q48h; FedPer follows in Q49g)
     dataset: cifar10
     eps: [8, 0.5]
@@ -1088,8 +1088,8 @@ blocks:
       - {method: fedper, rounds: 160, local_steps: 5, eval_every: 40, lr_local: 0.2}
       - {method: fedavg, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.1}
 
-  # ---- PROVISIONAL until Q48n-o are analysed: the settings below are the current picks. If a Q48n-o run moves a
-  # ---- pick, these blocks get the new setting (or one more grid step) before they start.
+  # ---- Ran at the picks of 9 Dec (provisional until Q48n-o, analysed 10 Dec): FedPer S1 0.2, Per-FedAvg 20 meta-steps
+  # ---- and the no-DP rate 0.025 held. IFCA moved to k = 20, so Q49h's IFCA rows are k = 10 (IFCA's B1 is Q49l).
   - name: Q49f           # B1: FedPer at its pick (S1 0.2 unless Q48n's 0.4 wins), seeds 1-9 (eps2)
     dataset: cifar10
     eps: [eps0]
@@ -1112,7 +1112,7 @@ blocks:
       - {method: perfedavg, perfedavg_meta_steps: 20, perfedavg_alpha: 0.06, perfedavg_beta: 0.1}
       - {method: ifca, ifca_k: 10, lr_local: 0.1}
 
-  - name: Q49i           # B2: no DP at the best no-DP rate (0.025 unless Q48o's 0.0125 wins), seeds 1-2
+  - name: Q49i           # B2: no DP at the best no-DP rate (0.025, interior after Q48o), seeds 1-2
     dataset: cifar10
     eps: [inf]
     seeds: [1, 2]
@@ -1120,3 +1120,102 @@ blocks:
       - {method: local, lr_local: 0.025}
       - {method: fedper, rounds: 160, local_steps: 5, eval_every: 40, lr_local: 0.025}
       - {method: fedavg, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.025}
+
+  # ---- Night 3 analysed (10 Dec, 13:40; seed 0, validation mean). Q48n-o: FedPer S1 0.2, Per-FedAvg (20 meta-steps)
+  # ---- and the no-DP rate 0.025 hold. IFCA moved to k = 20 (its local end, one cluster per client) at 0.1: val 53.07
+  # ---- against 52.95 at k = 10, and 0.1 is an edge there. Rate check (Q48p-r): at eps 8 every CIFAR-10 mechanism's
+  # ---- best rate is one step above its eps-2 pick, at eps 0.5 one step below, so each gets one more step. Local-only
+  # ---- training is interior at both (0.2 at eps 8; 0.05 at eps 0.5, the main protocol's rate, seeds 0-2 exist).
+  # ---- ACSIncome eps 8: only DP-FedAvg moves (to 3.2, interior). ACSIncome eps 0.5: local, fine-tuning, FedPer, MR-MTL
+  # ---- and Per-FedAvg sit one step below their eps-2 pick, at the bottom of the tried range.
+  - name: Q48s           # CIFAR-10 eps2: IFCA k = 20 above 0.1
+    dataset: cifar10
+    eps: [eps0]
+    seeds: [0]
+    runs:
+      - {method: ifca, ifca_k: 20, lr_local: 0.2}
+
+  - name: Q48t           # CIFAR-10 eps 8: one step above each new best rate
+    dataset: cifar10
+    eps: [8]
+    seeds: [0]
+    runs:
+      - {method: fedavg, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.4, ft_fraction: 0.75}   # fine-tuning, best 0.2
+      - {method: mrmtl, lr_local: 0.4, mrmtl_lambda: 0.001}                                               # MR-MTL, best 0.2
+      - {method: fedavg, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 1.6}                     # DP-FedAvg, best 0.8
+      - {method: fedper, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.8}                     # FedPer, best 0.4
+
+  - name: Q48u           # CIFAR-10 eps 0.5: one step below each new best rate
+    dataset: cifar10
+    eps: [0.5]
+    seeds: [0]
+    runs:
+      - {method: fedavg, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.025, ft_fraction: 0.75} # fine-tuning, best 0.05
+      - {method: mrmtl, lr_local: 0.025, mrmtl_lambda: 0.001}                                             # MR-MTL, best 0.05
+      - {method: fedavg, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.1}                     # DP-FedAvg, best 0.2
+      - {method: fedper, rounds: 800, local_steps: 1, eval_every: 100}                                    # FedPer, best 0.1 (rate 0.05, default)
+
+  - name: Q48v           # ACSIncome eps 0.5 (delta 1e-6): one step below each new best rate
+    dataset: acsincome
+    eps: [0.5]
+    seeds: [0]
+    runs:
+      - {method: local, lr_local: 0.4, delta: 1.0e-6}                       # best 0.8
+      - {method: fedavg, lr_local: 0.4, delta: 1.0e-6}                      # fine-tuning view, best 0.8
+      - {method: fedper, lr_local: 1.6, delta: 1.0e-6}                      # best 3.2
+      - {method: mrmtl, lr_local: 0.4, mrmtl_lambda: 0.01, delta: 1.0e-6}   # best 0.8
+      - {method: perfedavg, perfedavg_alpha: 0.8, perfedavg_beta: 1.6, delta: 1.0e-6}    # best (1.6, 3.2)
+
+  # ---- Settled per-eps picks: their B3 / B4 seeds.
+  - name: Q49j           # CIFAR-10 eps 8: local-only training at 0.2 (interior), seeds 0-2
+    dataset: cifar10
+    eps: [8]
+    seeds: [0, 1, 2]
+    runs:
+      - {method: local, lr_local: 0.2}
+
+  - name: Q49k           # ACSIncome eps 8: DP-FedAvg at 3.2 (interior), seeds 0-2
+    dataset: acsincome
+    eps: [8]
+    seeds: [0, 1, 2]
+    runs:
+      - {method: fedavg, lr_local: 3.2, delta: 1.0e-6}
+
+  # ---- PROVISIONAL until Q48s-v are analysed: the settings below are the current best. If a step in Q48s-v wins,
+  # ---- the block gets that setting (or waits for one more step) before it starts.
+  - name: Q49l           # B1: IFCA at k = 20, 0.1, seeds 1-4 (eps2)
+    dataset: cifar10
+    eps: [eps0]
+    seeds: [1, 2, 3, 4]
+    runs:
+      - {method: ifca, ifca_k: 20, lr_local: 0.1}
+
+  - name: Q49m           # B3 at eps 8, seeds 0-2, at the per-eps best rates
+    dataset: cifar10
+    eps: [8]
+    seeds: [0, 1, 2]
+    runs:
+      - {method: fedavg, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.2, ft_fraction: 0.75}   # fine-tuning
+      - {method: mrmtl, lr_local: 0.2, mrmtl_lambda: 0.001}
+      - {method: fedavg, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.8}                     # DP-FedAvg
+      - {method: fedper, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.4}
+
+  - name: Q49n           # B3 at eps 0.5, seeds 0-2, at the per-eps best rates
+    dataset: cifar10
+    eps: [0.5]
+    seeds: [0, 1, 2]
+    runs:
+      - {method: fedavg, rounds: 800, local_steps: 1, eval_every: 100, ft_fraction: 0.75}                 # fine-tuning (rate 0.05, default)
+      - {method: mrmtl, mrmtl_lambda: 0.001}                                                              # rate 0.05 (default)
+      - {method: fedavg, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.2}                     # DP-FedAvg
+      - {method: fedper, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.1}
+
+  - name: Q49o           # B4 at eps 0.5 (delta 1e-6), seeds 0-2, at the per-eps best rates (local's 0.8 exists, Q50a)
+    dataset: acsincome
+    eps: [0.5]
+    seeds: [0, 1, 2]
+    runs:
+      - {method: fedavg, lr_local: 0.8, delta: 1.0e-6}                      # fine-tuning view
+      - {method: fedper, lr_local: 3.2, delta: 1.0e-6}
+      - {method: mrmtl, lr_local: 0.8, mrmtl_lambda: 0.01, delta: 1.0e-6}
+      - {method: perfedavg, perfedavg_alpha: 1.6, perfedavg_beta: 3.2, delta: 1.0e-6}
