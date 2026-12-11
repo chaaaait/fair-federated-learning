@@ -65,7 +65,7 @@ def jain(ds, label, eps, view, seeds):
 
 
 def section_tuned():
-    say("== A. CIFAR-10 at eps 2, main protocol vs WP1 tuned settings (5 seeds) ==")
+    say("== A. CIFAR-10 at eps 2, main protocol vs the first-round (24-Nov) tuned settings (5 seeds; final picks: K) ==")
     S5 = range(5)
     lam = mrmtl_choice("cifar10", float(defaults("cifar10")["dirichlet_alpha"]), 2.0)
     mr = f"mrmtl-lam{lam:g}"
@@ -250,6 +250,11 @@ def section_picks():
             rows.append(f"{setting}: val {100 * x.val_mean:.1f}/{100 * x.val_worst10:.1f} test {100 * x.test_mean:.1f}/"
                         f"{100 * x.test_worst10:.1f}{' PICK' if x.picked else ''}")
         say(f"{view:<10} top 3: " + " | ".join(rows))
+    say(f"settings tried on seed 0: {len(sel)}")
+    for view in ("fedavg", "fedper"):
+        g = sel[sel.view == view].pivot_table(index="lr", columns="S", values="val_mean")
+        say(f"-- {view}: validation mean (%) by learning rate (rows) and local steps per round S (columns)\n"
+            + (100 * g).round(1).to_string(na_rep="-"))
 
 
 def section_dp_cost_by_lr():
@@ -320,7 +325,8 @@ def section_acs_lr():
     pf = {}
     for eps in ("inf", "2"):
         row, pf[eps] = [], {}
-        for a, b_ in ((0.03, 0.05), (0.1, 0.1), (0.1, 0.2), (0.2, 0.4), (0.4, 0.8), (0.8, 1.6), (1.6, 3.2), (3.2, 6.4)):
+        for a, b_ in ((0.03, 0.05), (0.1, 0.1), (0.1, 0.2), (0.2, 0.4), (0.4, 0.8), (0.8, 1.6), (1.6, 3.2), (3.2, 6.4),
+                      (6.4, 12.8)):
             s = scores("acsincome", "perfedavg" if a == 0.03 else f"perfedavg-pa{a:g}-pb{b_:g}", eps, "perfedavg")
             if s is not None:
                 pf[eps][(a, b_)] = s
@@ -365,6 +371,8 @@ def section_clip_diag():
 
 NAMES = {"local": "Local only", "fedper": "FedPer", "finetune": "Fine-tuning", "mrmtl": "MR-MTL",
          "perfedavg": "Per-FedAvg", "ifca": "IFCA", "fedavg": "DP-FedAvg"}
+MAIN_LABELS = {"local": "local", "fedper": "fedper", "finetune": "fedavg", "perfedavg": "perfedavg", "ifca": "ifca",
+               "fedavg": "fedavg"}  # main protocol (MR-MTL: at its validation-picked lambda, added in main())
 PICKS_24NOV = {"local": "local-lr0.1", "fedper": "fedper-R160-S5-lr0.1", "finetune": "fedavg-R800-S1-ft0.5",
                "mrmtl": "mrmtl-lam0.01", "perfedavg": "perfedavg-ms20", "ifca": "ifca-k5",
                "fedavg": "fedavg-R800-S1-lr0.2"}
@@ -416,11 +424,12 @@ def jain_index(a) -> float:
     return float(a.sum() ** 2 / (len(a) * (a ** 2).sum()))
 
 
-def section_tuned_family(title: str, picks: dict, seeds=range(10), tag: str | None = None):
+def section_tuned_family(title: str, picks: dict, seeds=range(10), tag: str | None = None, main: dict | None = None):
     """Tuned comparison at `picks` ({view: label}, eps 2): every seed available, mean / worst-10% / worst-25% of
-    client test accuracy and Jain's index, paired against local-only training by seed (all seeds and seeds >= 1, i.e.
-    without the tuning seed), Holm-adjusted p-values over the family, and who gains: per-client differences by client
-    size, per-client 95% CIs over seeds, rank correlations with size and label mix. `tag` saves the per-client gains."""
+    client test accuracy and Jain's index, the tuning gain over the main protocol (`main`: {view: label}), paired
+    against local-only training by seed (all seeds and seeds >= 1, i.e. without the tuning seed), Holm-adjusted
+    p-values over the family, and who gains: per-client differences by client size, per-client 95% CIs over seeds,
+    rank correlations with size and label mix. `tag` saves the per-client gains."""
     say(f"\n== {title} ==")
     A = {v: {s: a for s in seeds if (a := client_accs("cifar10", lab, "2", v, s)) is not None}
          for v, lab in picks.items()}
@@ -435,6 +444,10 @@ def section_tuned_family(title: str, picks: dict, seeds=range(10), tag: str | No
         sd = lambda x, f=1: f" +- {np.std(x, ddof=1):.{f}f}" if len(x) > 1 else ""
         say(f"{NAMES[v]:<12} [{lab}] seeds {sorted(A[v])}: mean {np.mean(m):.1f}{sd(m)} | worst10 {np.mean(w10):.1f}"
             f"{sd(w10)} | worst25 {np.mean(w25):.1f}{sd(w25)} | Jain {np.mean(jn):.3f}{sd(jn, 3)}")
+        if main and v in main:
+            M = seed_runs("cifar10", main[v], "2", v, seeds)
+            say(f"{'':<12}   main protocol [{main[v]}] {stat_cells(M)} | tuning gain (tuned - main, paired by seed): "
+                f"{diff_cells(A[v], M)}")
     if "local" not in A or not A["local"]:
         return
     r0 = run("cifar10", picks["local"], "2", min(A["local"]))
@@ -491,6 +504,7 @@ def section_tuned_family(title: str, picks: dict, seeds=range(10), tag: str | No
                         "n_train": int(n_tr[j]), "label_entropy": round(float(ent[j]), 3),
                         "local_acc": round(float(loc_mean[j]), 2), "gain": round(cl[j][0], 2),
                         "gain_lo": round(cl[j][0] - cl[j][1], 2), "gain_hi": round(cl[j][0] + cl[j][1], 2),
+                        "ci_sign": int(cl[j][0] - cl[j][1] > 0) - int(cl[j][0] + cl[j][1] < 0),  # +1 / -1: CI excludes 0
                         "n_seeds": len(common), "weakest": j == weak} for j in range(len(gain)))
     if pv:
         adj = holm(pv)
@@ -681,6 +695,17 @@ def section_acs_final(picks: dict, seeds=(0, 1, 2)):
                 sizes.append("/".join(map(str, sorted(np.bincount(r["views"]["ifca"]["final_assign"], minlength=k),
                                                       reverse=True))))
         say(f"   {c:<8} [{label('ifca', c)}] " + ", ".join(sizes))
+    say("-- sex gaps, pooled over states (demographic-parity gap / equal-opportunity gap, pts, mean over seeds)")
+    for v in ACS_FINAL:
+        cells = []
+        for c in ("no DP", "eps 2", "eps 0.5"):
+            rs = [r for s in seeds if (r := run("acsincome", label(v, c), eps_of[c], s)) is not None
+                  and "group" in r["views"].get(v, {})]
+            if rs:
+                dpg = np.mean([100 * r["views"][v]["group"]["pooled"]["dp_gap"] for r in rs])
+                eog = np.mean([100 * r["views"][v]["group"]["pooled"]["eo_gap"] for r in rs])
+                cells.append(f"{c} {dpg:.1f} / {eog:.1f} (n={len(rs)})")
+        say(f"   {NAMES[v]:<12} " + " | ".join(cells))
 
 
 def section_cifar_budgets(picks: dict, seeds=(0, 1, 2)):
@@ -764,8 +789,9 @@ def main():
     section_clip_diag()
     section_tuned_family("J. Tuned comparison at the 24-Nov picks (CIFAR-10, eps 2; check against the 7 Dec analysis)",
                          PICKS_24NOV, tag="24nov")
+    lam = mrmtl_choice("cifar10", float(defaults("cifar10")["dirichlet_alpha"]), 2.0)
     section_tuned_family("K. Tuned comparison at the final picks (results/wp1_selection.csv; CIFAR-10, eps 2)",
-                         cifar_eps2_picks(), tag="final")
+                         cifar_eps2_picks(), tag="final", main=dict(MAIN_LABELS, mrmtl=f"mrmtl-lam{lam:g}"))
     who_consistency()
     picks, rc_lines = rate_check()
     section_acs_final(picks)

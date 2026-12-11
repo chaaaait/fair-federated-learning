@@ -39,7 +39,7 @@ def fig_who_gains():
         ax.axhline(0, color=F.INK2, linewidth=1.0, linestyle=(0, (6, 4)), zorder=1)
         ax.errorbar(g.n_train, g.gain, yerr=[g.gain - g.gain_lo, g.gain_hi - g.gain], fmt="none", ecolor=color,
                     elinewidth=0.9, capsize=0, zorder=2)
-        sig = (g.gain_lo > 0) | (g.gain_hi < 0)
+        sig = g.ci_sign != 0  # from the unrounded CI (journal_facts.py)
         ax.scatter(g.n_train[sig], g.gain[sig], marker=marker, s=42, facecolor=color, edgecolor=color,
                    linewidth=0.6, zorder=3)
         ax.scatter(g.n_train[~sig], g.gain[~sig], marker=marker, s=42, facecolor="white", edgecolor=color,
@@ -47,7 +47,7 @@ def fig_who_gains():
         weak = g[g.weakest]  # ring the client that is weakest under local-only training
         ax.scatter(weak.n_train, weak.gain, marker="o", s=190, facecolor="none", edgecolor=F.INK, linewidth=0.9,
                    zorder=4)
-        up, down = int((g.gain_lo > 0).sum()), int((g.gain_hi < 0).sum())
+        up, down = int((g.ci_sign > 0).sum()), int((g.ci_sign < 0).sum())
         ax.set_title(f"{title}\n{int(g.n_seeds.iloc[0])} seeds; {up} clients gain, {down} lose (95% CI)", loc="left")
     for ax in axes[1]:
         ax.set_xlabel("Training records per client")
