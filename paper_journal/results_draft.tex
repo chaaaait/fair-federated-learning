@@ -222,9 +222,8 @@ $S=20$ the direction also changes (cosine 0.31 to 0.39).
 
 We therefore measured each condition at its own best learning rate (validation, seed~0; three seeds at that rate;
 Table~\ref{tab:decomp}). Clipped training wants a far larger rate than non-private training: $\eta=0.8$ for every
-mechanism, against 0.025 to 0.05 without DP. Without DP the best rate was the smallest we tried (0.025) for
-local-only training, FedPer and DP-FedAvg, so their non-private accuracy, and with it the clipping cost, may be
-slightly underestimated. With every condition tuned, clipping costs local-only training nothing
+mechanism, against 0.025 to 0.05 without DP (every best rate is interior; without DP we went down to 0.0125).
+With every condition tuned, clipping costs local-only training nothing
 ($-0.3$\pts, CI $-3.2$ to 2.6) and the shared models 1.4 to 1.7\pts, while the noise for $\varepsilon=2$ costs 6.9
 to 10.6\pts\ for every mechanism, and FedPer's weakest clients 13.5\pts\ (worst-10\%, CI 10.4 to 16.6). At tuned
 rates, then, it is the noise, not clipping, that removes federation's advantage. Without DP, FedPer ($S=5$) leads
@@ -238,8 +237,7 @@ behind on the mean (CI 0.5 to 0.9).
 \caption{Where the cost of DP comes from (CIFAR-10, mean accuracy, mean $\pm$ SD over seeds 0--2), each condition at
 its own best learning rate on validation (in brackets). Clipping cost $=$ no DP $-$ clipping only; noise cost $=$
 clipping only $-$ $\varepsilon=2$; paired by seed, 95\% CI in brackets. FedPer ($S=5$) and fine-tuning (10\% of
-the steps) are the structures for which all three conditions were run. Without DP, 0.025 is the smallest rate
-tried.}
+the steps) are the structures for which all three conditions were run.}
 \label{tab:decomp}
 \resizebox{\textwidth}{!}{\begin{tabular}{lccccc}
 \toprule

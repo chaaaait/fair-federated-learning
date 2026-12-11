@@ -261,7 +261,7 @@ def section_dp_cost_by_lr():
     say("\n== G. CIFAR-10: where the cost of DP comes from, by learning rate (seed 0; test mean/worst10, val mean) ==")
     say("(each condition at its own best learning rate on validation: clipping cost = no DP - clipping only, "
         "noise cost = clipping only - eps 2)")
-    lrs = (0.025, 0.05, 0.1, 0.2, 0.4, 0.8, 1.6)
+    lrs = (0.0125, 0.025, 0.05, 0.1, 0.2, 0.4, 0.8, 1.6)
     for name, base, view in (("Local only", "local", "local"), ("FedPer S5", "fedper-R160-S5", "fedper"),
                              ("DP-FedAvg S1", "fedavg-R800-S1", "fedavg"),
                              ("Fine-tuning S1 (share 10%)", "fedavg-R800-S1", "finetune")):
@@ -578,7 +578,7 @@ def seed_runs(ds, label, eps, view, seeds) -> dict:
     return {s: a for s in seeds if label and (a := client_accs(ds, label, eps, view, s)) is not None}
 
 
-CIFAR_LRS = (0.025, 0.05, 0.1, 0.2, 0.4, 0.8, 1.6)
+CIFAR_LRS = (0.0125, 0.025, 0.05, 0.1, 0.2, 0.4, 0.8, 1.6)
 ACS_LRS = (0.1, 0.2, 0.4, 0.8, 1.6, 3.2, 6.4, 12.8)
 CIFAR_B3 = {"local": ("local", ""), "fedper": ("fedper-R800-S1", ""), "finetune": ("fedavg-R800-S1", "-ft0.75"),
             "mrmtl": ("mrmtl", "-lam0.001"), "fedavg": ("fedavg-R800-S1", "")}  # view -> (run base, label suffix)
