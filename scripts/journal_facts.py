@@ -1,15 +1,18 @@
 """Numbers for the journal version's new Results subsections (level 3, Nov 2026), read straight from
 results/runs/*.json, results/lira.csv and results/wp3_map.csv. Every number in those subsections must appear here.
 
-  .venv\\Scripts\\python scripts\\journal_facts.py      # -> results/journal_facts.txt
+  .venv\\Scripts\\python scripts\\journal_facts.py      # -> results/journal_facts.txt, results/who_gains_eps2.csv
 
 Accuracies in %, differences in percentage points. "a +- b" = mean +- SD over seeds; paired differences give the
 mean over seeds with a t-based 95% CI and the number of seeds in which the difference is positive.
+Final settings (stage B, 11 Dec): CIFAR-10 eps 2 = results/wp1_selection.csv (section K), eps 8 / 0.5 = the
+learning-rate check (section O; used by L and M); ACSIncome eps 2 / no DP = section H (ACS_FINAL).
 """
 from __future__ import annotations
 
 import json
 import math
+import re
 
 import numpy as np
 import pandas as pd
@@ -405,10 +408,19 @@ def holm(pvals: dict) -> dict:
     return out
 
 
-def section_tuned_family(title: str, picks: dict, seeds=range(10)):
+WHO: list[dict] = []  # per-client gains over local-only training (sections J and K) -> results/who_gains_eps2.csv
+
+
+def jain_index(a) -> float:
+    a = np.asarray(a, float)
+    return float(a.sum() ** 2 / (len(a) * (a ** 2).sum()))
+
+
+def section_tuned_family(title: str, picks: dict, seeds=range(10), tag: str | None = None):
     """Tuned comparison at `picks` ({view: label}, eps 2): every seed available, mean / worst-10% / worst-25% of
-    client test accuracy, paired against local-only training by seed (all seeds and seeds >= 1, i.e. without the
-    tuning seed), Holm-adjusted p-values over the family, and who gains: per-client differences by client size."""
+    client test accuracy and Jain's index, paired against local-only training by seed (all seeds and seeds >= 1, i.e.
+    without the tuning seed), Holm-adjusted p-values over the family, and who gains: per-client differences by client
+    size, per-client 95% CIs over seeds, rank correlations with size and label mix. `tag` saves the per-client gains."""
     say(f"\n== {title} ==")
     A = {v: {s: a for s in seeds if (a := client_accs("cifar10", lab, "2", v, s)) is not None}
          for v, lab in picks.items()}
@@ -419,9 +431,10 @@ def section_tuned_family(title: str, picks: dict, seeds=range(10)):
         m = [a.mean() for a in A[v].values()]
         w10 = [worst(a, 0.1) for a in A[v].values()]
         w25 = [worst(a, 0.25) for a in A[v].values()]
-        sd = lambda x: f" +- {np.std(x, ddof=1):.1f}" if len(x) > 1 else ""
+        jn = [jain_index(a) for a in A[v].values()]
+        sd = lambda x, f=1: f" +- {np.std(x, ddof=1):.{f}f}" if len(x) > 1 else ""
         say(f"{NAMES[v]:<12} [{lab}] seeds {sorted(A[v])}: mean {np.mean(m):.1f}{sd(m)} | worst10 {np.mean(w10):.1f}"
-            f"{sd(w10)} | worst25 {np.mean(w25):.1f}{sd(w25)}")
+            f"{sd(w10)} | worst25 {np.mean(w25):.1f}{sd(w25)} | Jain {np.mean(jn):.3f}{sd(jn, 3)}")
     if "local" not in A or not A["local"]:
         return
     r0 = run("cifar10", picks["local"], "2", min(A["local"]))
@@ -464,14 +477,42 @@ def section_tuned_family(title: str, picks: dict, seeds=range(10)):
             mu, h, _ = paired_t(D[:, idx].mean(1))
             g.append(f"{name} {mu:+.1f} [{mu - h:+.1f}, {mu + h:+.1f}] {int(np.sum(D[:, idx].mean(1) > 0))}/{len(common)}")
         gain = D.mean(0)
-        rs = stats.spearmanr(n_tr, gain).statistic
-        re = stats.spearmanr(ent, gain).statistic
-        say(f"{'':<12}   who gains: {int(np.sum(gain > 0))}/{len(gain)} clients better off | by size: " + "; ".join(g)
-            + f" | Spearman(gain, n_train) {rs:+.2f}, (gain, label entropy) {re:+.2f} | weakest client {gain[weak]:+.1f}")
+        cl = [paired_t(D[:, j]) for j in range(D.shape[1])]  # per client: mean gain, CI half-width, p
+        up, down = sum(mu - h > 0 for mu, h, _ in cl), sum(mu + h < 0 for mu, h, _ in cl)
+        sn, se = stats.spearmanr(n_tr, gain), stats.spearmanr(ent, gain)
+        mw, hw, _ = cl[weak]
+        say(f"{'':<12}   who gains: {int(np.sum(gain > 0))}/{len(gain)} clients better off on average; {up} better and "
+            f"{down} worse with a per-client 95% CI over {len(common)} seeds excluding 0 (unadjusted) | by size: "
+            + "; ".join(g) + f" | Spearman(gain, n_train) {sn.statistic:+.2f} (p {sn.pvalue:.2f}), (gain, label entropy) "
+            f"{se.statistic:+.2f} (p {se.pvalue:.2f}) | weakest client {mw:+.1f} [{mw - hw:+.1f}, {mw + hw:+.1f}] "
+            f"{int(np.sum(D[:, weak] > 0))}/{len(common)} | per-client gains {gain.min():+.1f} to {gain.max():+.1f}")
+        if tag:
+            WHO.extend({"family": tag, "view": v, "mechanism": NAMES[v], "label": picks[v], "client": j,
+                        "n_train": int(n_tr[j]), "label_entropy": round(float(ent[j]), 3),
+                        "local_acc": round(float(loc_mean[j]), 2), "gain": round(cl[j][0], 2),
+                        "gain_lo": round(cl[j][0] - cl[j][1], 2), "gain_hi": round(cl[j][0] + cl[j][1], 2),
+                        "n_seeds": len(common), "weakest": j == weak} for j in range(len(gain)))
     if pv:
         adj = holm(pv)
         say("Holm-adjusted p (all seeds, family of " + str(len(pv)) + "): " + "; ".join(
             f"{NAMES[v]} {m} {adj[(v, m)]:.3f}" for (v, m) in sorted(adj, key=lambda k: adj[k])))
+
+
+def who_consistency():
+    """Do the same clients gain at the 24-Nov and the final picks? Spearman correlation of per-client gains."""
+    from scipy import stats
+    w = pd.DataFrame(WHO)
+    if w.empty:
+        return
+    cells = []
+    for v in NAMES:
+        a = w[(w.family == "24nov") & (w.view == v)].sort_values("client")
+        b = w[(w.family == "final") & (w.view == v)].sort_values("client")
+        if len(a) and len(a) == len(b):
+            r = stats.spearmanr(a.gain.values, b.gain.values)
+            cells.append(f"{NAMES[v]} {r.statistic:+.2f} (p {r.pvalue:.2f})")
+    say("-- same clients gain at both? Spearman(per-client gain at the 24-Nov picks, at the final picks): "
+        + "; ".join(cells))
 
 
 ACS_FINAL = {  # view -> (run label at the eps-2 pick, at the no-DP pick); seed-0 validation picks (section H)
@@ -491,58 +532,224 @@ def clip_label(label: str) -> str:
     return f"{head}-clip-{rest}"
 
 
-def section_acs_final(seeds=(0, 1, 2)):
-    say("\n== L. ACSIncome final rerun at the tuned settings (stage B4, queue Q50a-d; private runs delta 1e-6) ==")
-    say("(eps 8 / 2 / 0.5 and clipping only at the eps-2 pick, no DP at the no-DP pick; mean / worst-10% of client test "
-        "accuracy, mean +- SD over seeds, n = seeds; 'local 0.8' = local-only training at its runner-up rate)")
-    conds = (("no DP", 1, "inf", ""), ("clip only", 0, "inf", "clip"), ("eps 8", 0, "8", "d"), ("eps 2", 0, "2", "d"),
-             ("eps 0.5", 0, "0.5", "d"))
-    rows = dict(ACS_FINAL, local_tail=(ACS_TAIL_CHECK, None))
-    names = dict(NAMES, local_tail="Local 0.8")
-    A = {}
-    for key, labs in rows.items():
-        view = "local" if key == "local_tail" else key
-        A[key] = {}
-        for cond, i, eps, kind in conds:
-            if labs[i] is None:
-                continue
-            lab = clip_label(labs[i]) if kind == "clip" else labs[i] + ("-d1e-06" if kind == "d" else "")
-            A[key][cond] = {s: a for s in seeds if (a := client_accs("acsincome", lab, eps, view, s)) is not None}
-        cells = []
-        for cond, *_ in conds:
-            runs = A[key].get(cond, {})
-            if runs:
-                m = [a.mean() for a in runs.values()]
-                w = [worst(a, 0.1) for a in runs.values()]
-                sd = (lambda x: f"+-{np.std(x, ddof=1):.1f}") if len(m) > 1 else (lambda x: "")
-                cells.append(f"{cond} {np.mean(m):.1f}{sd(m)}/{np.mean(w):.1f}{sd(w)} (n={len(m)})")
-        say(f"{names[key]:<12} [{labs[0]} | no DP {labs[1]}] " + "  ".join(cells))
+METRIC = {"mean": np.mean, "worst10": lambda a: worst(a, 0.1), "worst25": lambda a: worst(a, 0.25)}
+
+
+def stat_cells(runs: dict, metrics=("mean", "worst10", "worst25")) -> str:
+    """'m+-sd/...' over seeds for each metric of client test accuracy ({seed: client accuracies})."""
+    if not runs:
+        return "n/a"
+    out = []
+    for m in metrics:
+        x = [METRIC[m](a) for a in runs.values()]
+        out.append(f"{np.mean(x):.1f}" + (f"+-{np.std(x, ddof=1):.1f}" if len(x) > 1 else ""))
+    return "/".join(out) + f" (n={len(runs)})"
+
+
+def diff_cells(a: dict, b: dict, metrics=("mean", "worst10", "worst25")) -> str:
+    """a minus b, paired by seed: mean difference [t-based 95% CI] and the number of seeds where a is ahead."""
+    common = sorted(set(a) & set(b))
+    if not common:
+        return "n/a"
+    out = []
+    for m in metrics:
+        d = [METRIC[m](a[s]) - METRIC[m](b[s]) for s in common]
+        mu, h, _ = paired_t(d)
+        out.append(f"{m} {mu:+.1f}" + ("" if math.isnan(h) else f" [{mu - h:+.1f},{mu + h:+.1f}]")
+                   + f" {sum(x > 0 for x in d)}/{len(d)}")
+    return " ".join(out)
+
+
+def seed_runs(ds, label, eps, view, seeds) -> dict:
+    return {s: a for s in seeds if label and (a := client_accs(ds, label, eps, view, s)) is not None}
+
+
+CIFAR_LRS = (0.025, 0.05, 0.1, 0.2, 0.4, 0.8, 1.6)
+ACS_LRS = (0.1, 0.2, 0.4, 0.8, 1.6, 3.2, 6.4, 12.8)
+CIFAR_B3 = {"local": ("local", ""), "fedper": ("fedper-R800-S1", ""), "finetune": ("fedavg-R800-S1", "-ft0.75"),
+            "mrmtl": ("mrmtl", "-lam0.001"), "fedavg": ("fedavg-R800-S1", "")}  # view -> (run base, label suffix)
+ACS_B4 = {"local": ("local", "-d1e-06"), "fedper": ("fedper", "-d1e-06"), "finetune": ("fedavg", "-d1e-06"),
+          "mrmtl": ("mrmtl", "-lam0.01-d1e-06"), "ifca": ("ifca", "-d1e-06"), "fedavg": ("fedavg", "-d1e-06")}
+PF_PAIRS = ((0.2, 0.4), (0.4, 0.8), (0.8, 1.6), (1.6, 3.2), (3.2, 6.4), (6.4, 12.8))
+
+
+def rate_check():
+    """Learning-rate check at eps 8 and 0.5 (approved 9 Dec): one grid step either side of each mechanism's eps-2
+    pick, extended until the best rate is interior (seed 0, validation mean; other settings as at eps 2). Returns the
+    per-eps picks {(dataset, view, eps): run label} and the report lines of section O."""
+    picks, lines = {}, []
+
+    def report(ds, view, eps, sw, fmt, label):
+        b = best(sw)
+        if b is None:
+            lines.append(f"{ds:<9} {NAMES[view]:<12} eps {eps:<3} no runs")
+            return
+        ranked = sorted((s[2] for s in sw.values() if not math.isnan(s[2])), reverse=True)
+        keys = sorted(sw)
+        picks[(ds, view, eps)] = label(b)
+        lines.append(f"{ds:<9} {NAMES[view]:<12} eps {eps:<3} "
+                     + "  ".join(f"{fmt(k)}: {s[0]:.1f}/{s[1]:.1f} (val {s[2]:.2f})" for k, s in sorted(sw.items()))
+                     + f" => pick {fmt(b)}" + (f", val lead {ranked[0] - ranked[1]:.4f}" if len(ranked) > 1 else "")
+                     + (" [AT AN EDGE OF THE TRIED RANGE]" if len(keys) < 3 or b in (keys[0], keys[-1]) else ""))
+
+    for ds, grid, lrs, default in (("cifar10", CIFAR_B3, CIFAR_LRS, 0.05), ("acsincome", ACS_B4, ACS_LRS, 0.1)):
+        for view, (base, suffix) in grid.items():
+            lab = lab_factory(base, default, suffix)
+            for eps in ("8", "0.5"):
+                report(ds, view, eps, lr_sweep(ds, lab, view, lrs, eps), lambda k: f"lr{k:g}", lambda k: lab(k, False))
+    pf = lambda ab: f"perfedavg-pa{ab[0]:g}-pb{ab[1]:g}-d1e-06"
+    for eps in ("8", "0.5"):
+        sw = {ab: s for ab in PF_PAIRS if (s := scores("acsincome", pf(ab), eps, "perfedavg")) is not None}
+        report("acsincome", "perfedavg", eps, sw, lambda ab: f"({ab[0]:g},{ab[1]:g})", pf)
+    return picks, lines
+
+
+def rate_str(label: str, default: float) -> str:
+    if (m := re.search(r"-pa([0-9.]+)-pb([0-9.]+)", label)):
+        return f"({m.group(1)},{m.group(2)})"
+    m = re.search(r"-lr([0-9.]+)", label)
+    return f"{float(m.group(1)) if m else default:g}"
+
+
+def cifar_eps2_picks() -> dict:
+    sel = pd.read_csv(RESULTS / "wp1_selection.csv")
+    return {x.view: pick_label(x) for _, x in sel[sel.picked].iterrows()}
+
+
+def section_acs_final(picks: dict, seeds=(0, 1, 2)):
+    say("\n== L. ACSIncome final rerun at the tuned settings (stage B4; private runs delta 1e-6), seeds 0-2 ==")
+    say("(no DP at the no-DP pick; clipping only and eps 2 at the eps-2 pick (section H); eps 8 / 0.5 at the per-eps "
+        "picks (section O); 'carried' = eps 8 / 0.5 at the eps-2 pick. Mean / worst-10% of client test accuracy, mean "
+        "+- SD over seeds, n = seeds. 'Local 0.8' = local-only training at its eps-2 runner-up rate, the tail check)")
+    eps_of = {"no DP": "inf", "clip only": "inf", "eps 8": "8", "eps 2": "2", "eps 0.5": "0.5", "eps 8 carried": "8",
+              "eps 0.5 carried": "0.5"}
+
+    def label(view, cond):
+        p2, pn = ACS_FINAL[view]
+        if cond == "no DP":
+            return pn
+        if cond == "clip only":
+            return clip_label(p2)
+        if cond in ("eps 2", "eps 8 carried", "eps 0.5 carried"):
+            return p2 + "-d1e-06"
+        return picks.get(("acsincome", view, eps_of[cond]))
+
+    A = {v: {c: seed_runs("acsincome", label(v, c), e, v, seeds) for c, e in eps_of.items()} for v in ACS_FINAL}
+    for v in ACS_FINAL:
+        say(f"{NAMES[v]:<12} [no DP {label(v, 'no DP')} | eps 8 {label(v, 'eps 8')} | eps 2 {label(v, 'eps 2')} | eps 0.5 "
+            f"{label(v, 'eps 0.5')}] " + "  ".join(f"{c} {stat_cells(A[v][c], ('mean', 'worst10'))}" for c in eps_of
+                                                    if A[v][c]))
+    tail = seed_runs("acsincome", ACS_TAIL_CHECK + "-d1e-06", "2", "local", seeds)
+    say(f"{'Local 0.8':<12} [{ACS_TAIL_CHECK}-d1e-06] eps 2 {stat_cells(tail, ('mean', 'worst10'))}")
     say("-- cost of DP at eps 2 (mean accuracy, averaged over seeds): total = no DP - eps 2; clipping = no DP - clip only;"
         " noise = clip only - eps 2")
-    for key in rows:
-        mm = {c: np.mean([a.mean() for a in r.values()]) for c, r in A[key].items() if r}
-        if all(c in mm for c in ("no DP", "clip only", "eps 2")):
-            say(f"   {names[key]:<12} total {mm['no DP'] - mm['eps 2']:+.1f}  clipping {mm['no DP'] - mm['clip only']:+.1f}"
+    for v in ACS_FINAL:
+        mm = {c: np.mean([a.mean() for a in A[v][c].values()]) for c in ("no DP", "clip only", "eps 2") if A[v][c]}
+        if len(mm) == 3:
+            say(f"   {NAMES[v]:<12} total {mm['no DP'] - mm['eps 2']:+.1f}  clipping {mm['no DP'] - mm['clip only']:+.1f}"
                 f"  noise {mm['clip only'] - mm['eps 2']:+.1f}")
-    for ref in ("local", "local_tail"):
-        say(f"-- minus {names[ref]}, paired by seed: mean / worst-10% difference [95% CI], seeds ahead on worst-10%")
-        for key in rows:
-            if key in ("local", "local_tail"):
-                continue
-            cells = []
-            for cond, *_ in conds:
-                if cond == "clip only" or cond not in A[key] or cond not in A[ref]:
-                    continue
-                common = sorted(set(A[key][cond]) & set(A[ref][cond]))
-                if not common:
-                    continue
-                dm = [A[key][cond][s].mean() - A[ref][cond][s].mean() for s in common]
-                dw = [worst(A[key][cond][s], 0.1) - worst(A[ref][cond][s], 0.1) for s in common]
-                (mm_, hm, _), (mw, hw, _) = paired_t(dm), paired_t(dw)
-                ci = lambda m, h: f"{m:+.1f}" + ("" if math.isnan(h) else f" [{m - h:+.1f},{m + h:+.1f}]")
-                cells.append(f"{cond}: {ci(mm_, hm)} / {ci(mw, hw)} {sum(d > 0 for d in dw)}/{len(dw)}")
-            if cells:
-                say(f"   {names[key]:<12} " + " | ".join(cells))
+    say("-- minus Local only under the same condition, paired by seed: mean / worst-10% [95% CI], seeds ahead")
+    for v in ACS_FINAL:
+        if v != "local":
+            say(f"   {NAMES[v]:<12} " + " || ".join(
+                f"{c}: {diff_cells(A[v][c], A['local'][c], ('mean', 'worst10'))}"
+                for c in ("no DP", "eps 8", "eps 2", "eps 0.5", "eps 0.5 carried") if A[v][c] and A["local"][c]))
+    say("-- minus Local 0.8 at eps 2 (tail check), paired by seed")
+    for v in ACS_FINAL:
+        if v != "local":
+            say(f"   {NAMES[v]:<12} {diff_cells(A[v]['eps 2'], tail, ('mean', 'worst10'))}")
+    say("-- re-tuned (per-eps pick) minus carried over (eps-2 pick), paired by seed")
+    for v in ACS_FINAL:
+        cells = []
+        for e in ("8", "0.5"):
+            same = label(v, f"eps {e}") == label(v, f"eps {e} carried")
+            cells.append(f"eps {e}: " + ("same rate" if same else diff_cells(A[v][f"eps {e}"], A[v][f"eps {e} carried"],
+                                                                           ("mean", "worst10"))))
+        say(f"   {NAMES[v]:<12} " + " || ".join(cells))
+    say("-- spread of worst-10% accuracy across the seven mechanisms (highest minus lowest 3-seed mean)")
+    for c in ("eps 8 carried", "eps 8", "eps 2", "eps 0.5 carried", "eps 0.5"):
+        w = {v: np.mean([worst(a, 0.1) for a in A[v][c].values()]) for v in ACS_FINAL if A[v][c]}
+        hi, lo = max(w, key=w.get), min(w, key=w.get)
+        say(f"   {c:<16} {w[hi] - w[lo]:.1f} ({NAMES[hi]} {w[hi]:.1f}, {NAMES[lo]} {w[lo]:.1f})")
+    say("-- IFCA: clients per cluster at the end of training (k = 3, largest first; one entry per seed)")
+    for c in ("no DP", "eps 8", "eps 2", "eps 0.5"):
+        sizes = []
+        for s in seeds:
+            r = run("acsincome", label("ifca", c), eps_of[c], s)
+            if r is not None:
+                k = int(r["config"]["ifca_k"])
+                sizes.append("/".join(map(str, sorted(np.bincount(r["views"]["ifca"]["final_assign"], minlength=k),
+                                                      reverse=True))))
+        say(f"   {c:<8} [{label('ifca', c)}] " + ", ".join(sizes))
+
+
+def section_cifar_budgets(picks: dict, seeds=(0, 1, 2)):
+    say("\n== M. CIFAR-10 across budgets: each mechanism at its per-eps pick (section O; eps 2 = wp1_selection.csv), "
+        "seeds 0-2 ==")
+    say("(mean / worst-10% / worst-25% of client test accuracy, mean +- SD over seeds; differences paired by seed with a "
+        "t-based 95% CI and the number of seeds ahead; 'carried' = the eps-2 pick run at eps 8 / 0.5)")
+    p2 = cifar_eps2_picks()
+    views = tuple(CIFAR_B3)
+    lab = lambda v, e: p2[v] if e == "2" else picks.get(("cifar10", v, e))
+    P = {(v, e): seed_runs("cifar10", lab(v, e), e, v, seeds) for v in views for e in ("8", "2", "0.5")}
+    C = {(v, e): seed_runs("cifar10", p2[v], e, v, seeds) for v in views for e in ("8", "0.5")}
+    for e in ("8", "2", "0.5"):
+        say(f"-- eps {e}")
+        for v in views:
+            say(f"   {NAMES[v]:<12} [{lab(v, e)}] {stat_cells(P[(v, e)])}"
+                + ("" if v == "local" else f" | minus local: {diff_cells(P[(v, e)], P[('local', e)])}"))
+    say("-- re-tuned (per-eps pick) minus carried over (eps-2 pick), paired by seed")
+    for e in ("8", "0.5"):
+        for v in views:
+            say(f"   eps {e:<3} {NAMES[v]:<12} carried [{p2[v]}] {stat_cells(C[(v, e)])} -> re-tuned "
+                f"{stat_cells(P[(v, e)])} | {diff_cells(P[(v, e)], C[(v, e)])}")
+    say("-- minus local, carried over (each mechanism and local-only training at their eps-2 picks), paired by seed")
+    for e in ("8", "0.5"):
+        for v in views:
+            if v != "local":
+                say(f"   eps {e:<3} {NAMES[v]:<12} {diff_cells(C[(v, e)], C[('local', e)])}")
+
+
+def section_cifar_decomp(seeds=(0, 1, 2)):
+    say("\n== N. CIFAR-10: where the cost of DP comes from, seeds 0-2, each condition at its own best rate (seed-0 "
+        "validation, as in section G) ==")
+    say("(clipping cost = no DP - clipping only; noise cost = clipping only - eps 2; total = no DP - eps 2; mean / "
+        "worst-10% of client test accuracy; differences paired by seed [95% CI], seeds positive)")
+    R = {}
+    for name, base, view in (("Local only", "local", "local"), ("FedPer S5", "fedper-R160-S5", "fedper"),
+                             ("DP-FedAvg S1", "fedavg-R800-S1", "fedavg"),
+                             ("Fine-tuning S1 (share 10%)", "fedavg-R800-S1", "finetune")):
+        lab = lab_factory(base, 0.05)
+        R[name] = {}
+        for cond, eps, clip in (("no DP", "inf", False), ("clip only", "inf", True), ("eps 2", "2", False)):
+            b = best(lr_sweep("cifar10", lab, view, CIFAR_LRS, eps, clip))
+            if b is not None:
+                R[name][cond] = (b, seed_runs("cifar10", lab(b, clip), eps, view, seeds))
+        if len(R[name]) < 3:
+            continue
+        r = {c: x[1] for c, x in R[name].items()}
+        say(f"-- {name}: " + " | ".join(f"{c} lr{b:g} {stat_cells(x, ('mean', 'worst10'))}"
+                                       for c, (b, x) in R[name].items()))
+        say(f"   clipping cost {diff_cells(r['no DP'], r['clip only'], ('mean', 'worst10'))} || noise cost "
+            f"{diff_cells(r['clip only'], r['eps 2'], ('mean', 'worst10'))} || total "
+            f"{diff_cells(r['no DP'], r['eps 2'], ('mean', 'worst10'))}")
+    say("-- minus local-only training under the same condition (both at their own best rates), paired by seed")
+    for name in R:
+        if name != "Local only" and len(R[name]) == 3:
+            say(f"   {name:<27} " + " || ".join(f"{c}: {diff_cells(R[name][c][1], R['Local only'][c][1], ('mean', 'worst10'))}"
+                                               for c in ("no DP", "clip only", "eps 2")))
+
+
+def section_rate_check(picks: dict, lines: list):
+    say("\n== O. Learning-rate check at eps 8 and 0.5 (seed 0; per rate: test mean/worst10 and val mean; pick = highest "
+        "val mean; ACSIncome at delta 1e-6) ==")
+    OUT.extend(lines)
+    p2 = cifar_eps2_picks()
+    say("-- picked rates at eps 8 / 2 / 0.5 (eps 2: wp1_selection.csv for CIFAR-10, section H for ACSIncome)")
+    for ds, views, default in (("cifar10", tuple(CIFAR_B3), 0.05), ("acsincome", tuple(ACS_B4) + ("perfedavg",), 0.1)):
+        for v in views:
+            labs = (picks.get((ds, v, "8")), p2[v] if ds == "cifar10" else ACS_FINAL[v][0], picks.get((ds, v, "0.5")))
+            say(f"   {ds:<9} {NAMES[v]:<12} " + " / ".join(rate_str(x, default) if x else "n/a" for x in labs))
 
 
 def main():
@@ -556,11 +763,16 @@ def main():
     section_acs_lr()
     section_clip_diag()
     section_tuned_family("J. Tuned comparison at the 24-Nov picks (CIFAR-10, eps 2; check against the 7 Dec analysis)",
-                         PICKS_24NOV)
-    sel = pd.read_csv(RESULTS / "wp1_selection.csv")
-    section_tuned_family("K. Tuned comparison at the current picks (results/wp1_selection.csv; CIFAR-10, eps 2)",
-                         {x.view: pick_label(x) for _, x in sel[sel.picked].iterrows()})
-    section_acs_final()
+                         PICKS_24NOV, tag="24nov")
+    section_tuned_family("K. Tuned comparison at the final picks (results/wp1_selection.csv; CIFAR-10, eps 2)",
+                         cifar_eps2_picks(), tag="final")
+    who_consistency()
+    picks, rc_lines = rate_check()
+    section_acs_final(picks)
+    section_cifar_budgets(picks)
+    section_cifar_decomp()
+    section_rate_check(picks, rc_lines)
+    pd.DataFrame(WHO).to_csv(RESULTS / "who_gains_eps2.csv", index=False)
     (RESULTS / "journal_facts.txt").write_text("\n".join(OUT) + "\n", encoding="utf-8")
     print("\n".join(OUT))
 

@@ -339,61 +339,62 @@ acsincome fedper-diag                frac clipped 0.47 (clients 0.11-0.66) | gra
 acsincome fedavg-diag                frac clipped 0.48 (clients 0.28-0.58) | grad norm 2.0 (first/last stretch 1.0/2.9) | cos 0.08 | norm ratio 0.342
 
 == J. Tuned comparison at the 24-Nov picks (CIFAR-10, eps 2; check against the 7 Dec analysis) ==
-Local only   [local-lr0.1] seeds [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]: mean 56.2 +- 0.4 | worst10 38.0 +- 1.5 | worst25 41.9 +- 0.9
-FedPer       [fedper-R160-S5-lr0.1] seeds [0, 1, 2, 3, 4]: mean 55.6 +- 0.7 | worst10 39.2 +- 1.3 | worst25 42.6 +- 0.9
-Fine-tuning  [fedavg-R800-S1-ft0.5] seeds [0, 1, 2, 3, 4]: mean 55.0 +- 0.4 | worst10 37.4 +- 1.4 | worst25 41.1 +- 0.5
-MR-MTL       [mrmtl-lam0.01] seeds [0, 1, 2, 3, 4]: mean 55.7 +- 0.5 | worst10 37.9 +- 1.3 | worst25 41.7 +- 0.6
-Per-FedAvg   [perfedavg-ms20] seeds [0, 1, 2, 3, 4]: mean 52.1 +- 1.2 | worst10 33.1 +- 4.9 | worst25 38.2 +- 2.4
-IFCA         [ifca-k5] seeds [0, 1, 2, 3, 4]: mean 48.8 +- 1.2 | worst10 26.1 +- 5.5 | worst25 33.8 +- 3.0
-DP-FedAvg    [fedavg-R800-S1-lr0.2] seeds [0, 1, 2, 3, 4]: mean 37.0 +- 0.6 | worst10 26.4 +- 1.8 | worst25 29.4 +- 1.3
+Local only   [local-lr0.1] seeds [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]: mean 56.2 +- 0.4 | worst10 38.0 +- 1.5 | worst25 41.9 +- 0.9 | Jain 0.960 +- 0.003
+FedPer       [fedper-R160-S5-lr0.1] seeds [0, 1, 2, 3, 4]: mean 55.6 +- 0.7 | worst10 39.2 +- 1.3 | worst25 42.6 +- 0.9 | Jain 0.962 +- 0.002
+Fine-tuning  [fedavg-R800-S1-ft0.5] seeds [0, 1, 2, 3, 4]: mean 55.0 +- 0.4 | worst10 37.4 +- 1.4 | worst25 41.1 +- 0.5 | Jain 0.957 +- 0.003
+MR-MTL       [mrmtl-lam0.01] seeds [0, 1, 2, 3, 4]: mean 55.7 +- 0.5 | worst10 37.9 +- 1.3 | worst25 41.7 +- 0.6 | Jain 0.959 +- 0.002
+Per-FedAvg   [perfedavg-ms20] seeds [0, 1, 2, 3, 4]: mean 52.1 +- 1.2 | worst10 33.1 +- 4.9 | worst25 38.2 +- 2.4 | Jain 0.950 +- 0.010
+IFCA         [ifca-k5] seeds [0, 1, 2, 3, 4]: mean 48.8 +- 1.2 | worst10 26.1 +- 5.5 | worst25 33.8 +- 3.0 | Jain 0.936 +- 0.015
+DP-FedAvg    [fedavg-R800-S1-lr0.2] seeds [0, 1, 2, 3, 4]: mean 37.0 +- 0.6 | worst10 26.4 +- 1.8 | worst25 29.4 +- 1.3 | Jain 0.975 +- 0.003
 clients: n_train 540-3839; size groups of 7/6/7; weakest client under local-only training: #2 (n_train 718, label entropy 2.60 bits, accuracy 37.9)
 FedPer       minus local: mean (all, n=5) -0.6 [-1.0, -0.2] 0/5 | mean (seeds>=1, n=4) -0.7 [-1.2, -0.1] 0/4 | worst10 (all, n=5) +2.0 [+0.1, +3.9] 5/5 | worst10 (seeds>=1, n=4) +2.2 [-0.5, +4.8] 4/4 | worst25 (all, n=5) +1.0 [+0.1, +1.8] 4/5 | worst25 (seeds>=1, n=4) +0.8 [-0.3, +2.0] 3/4
-               who gains: 9/20 clients better off | by size: smallest -0.0 [-1.0, +1.0] 2/5; middle +0.2 [-0.5, +0.9] 4/5; largest -1.9 [-3.2, -0.5] 0/5 | Spearman(gain, n_train) -0.39, (gain, label entropy) +0.12 | weakest client +1.8
+               who gains: 9/20 clients better off on average; 2 better and 7 worse with a per-client 95% CI over 5 seeds excluding 0 (unadjusted) | by size: smallest -0.0 [-1.0, +1.0] 2/5; middle +0.2 [-0.5, +0.9] 4/5; largest -1.9 [-3.2, -0.5] 0/5 | Spearman(gain, n_train) -0.39 (p 0.09), (gain, label entropy) +0.12 (p 0.63) | weakest client +1.8 [-5.0, +8.5] 3/5 | per-client gains -6.1 to +4.4
 Fine-tuning  minus local: mean (all, n=5) -1.1 [-1.4, -0.9] 0/5 | mean (seeds>=1, n=4) -1.2 [-1.6, -0.8] 0/4 | worst10 (all, n=5) +0.1 [-3.1, +3.4] 2/5 | worst10 (seeds>=1, n=4) +0.3 [-4.4, +5.1] 2/4 | worst25 (all, n=5) -0.5 [-1.8, +0.9] 2/5 | worst25 (seeds>=1, n=4) -0.7 [-2.5, +1.2] 1/4
-               who gains: 4/20 clients better off | by size: smallest -0.0 [-0.3, +0.3] 2/5; middle -1.6 [-2.3, -0.8] 0/5; largest -1.9 [-2.8, -0.9] 0/5 | Spearman(gain, n_train) -0.57, (gain, label entropy) -0.18 | weakest client +1.0
+               who gains: 4/20 clients better off on average; 0 better and 7 worse with a per-client 95% CI over 5 seeds excluding 0 (unadjusted) | by size: smallest -0.0 [-0.3, +0.3] 2/5; middle -1.6 [-2.3, -0.8] 0/5; largest -1.9 [-2.8, -0.9] 0/5 | Spearman(gain, n_train) -0.57 (p 0.01), (gain, label entropy) -0.18 (p 0.44) | weakest client +1.0 [-0.8, +2.7] 3/5 | per-client gains -4.8 to +1.1
 MR-MTL       minus local: mean (all, n=5) -0.5 [-0.7, -0.2] 0/5 | mean (seeds>=1, n=4) -0.5 [-0.8, -0.1] 0/4 | worst10 (all, n=5) +0.7 [-0.7, +2.1] 4/5 | worst10 (seeds>=1, n=4) +0.6 [-1.5, +2.7] 3/4 | worst25 (all, n=5) +0.1 [-0.6, +0.9] 3/5 | worst25 (seeds>=1, n=4) +0.0 [-0.9, +0.9] 2/4
-               who gains: 4/20 clients better off | by size: smallest +0.0 [-0.3, +0.4] 2/5; middle -0.6 [-0.9, -0.2] 0/5; largest -0.9 [-1.4, -0.3] 0/5 | Spearman(gain, n_train) -0.47, (gain, label entropy) +0.04 | weakest client +1.0
+               who gains: 4/20 clients better off on average; 1 better and 3 worse with a per-client 95% CI over 5 seeds excluding 0 (unadjusted) | by size: smallest +0.0 [-0.3, +0.4] 2/5; middle -0.6 [-0.9, -0.2] 0/5; largest -0.9 [-1.4, -0.3] 0/5 | Spearman(gain, n_train) -0.47 (p 0.04), (gain, label entropy) +0.04 (p 0.87) | weakest client +1.0 [+0.2, +1.7] 5/5 | per-client gains -1.8 to +1.0
 Per-FedAvg   minus local: mean (all, n=5) -4.1 [-5.0, -3.1] 0/5 | mean (seeds>=1, n=4) -4.1 [-5.5, -2.7] 0/4 | worst10 (all, n=5) -4.1 [-10.6, +2.5] 1/5 | worst10 (seeds>=1, n=4) -4.2 [-13.9, +5.5] 1/4 | worst25 (all, n=5) -3.4 [-6.1, -0.6] 0/5 | worst25 (seeds>=1, n=4) -3.8 [-7.5, -0.1] 0/4
-               who gains: 2/20 clients better off | by size: smallest -1.6 [-3.3, +0.0] 0/5; middle -5.2 [-6.2, -4.2] 0/5; largest -5.5 [-7.8, -3.3] 0/5 | Spearman(gain, n_train) -0.52, (gain, label entropy) -0.04 | weakest client -3.7
+               who gains: 2/20 clients better off on average; 1 better and 11 worse with a per-client 95% CI over 5 seeds excluding 0 (unadjusted) | by size: smallest -1.6 [-3.3, +0.0] 0/5; middle -5.2 [-6.2, -4.2] 0/5; largest -5.5 [-7.8, -3.3] 0/5 | Spearman(gain, n_train) -0.52 (p 0.02), (gain, label entropy) -0.04 (p 0.86) | weakest client -3.7 [-18.1, +10.7] 4/5 | per-client gains -9.4 to +1.9
 IFCA         minus local: mean (all, n=5) -7.4 [-8.9, -5.9] 0/5 | mean (seeds>=1, n=4) -6.9 [-7.4, -6.4] 0/4 | worst10 (all, n=5) -11.2 [-17.3, -5.0] 0/5 | worst10 (seeds>=1, n=4) -10.1 [-18.0, -2.2] 0/4 | worst25 (all, n=5) -7.8 [-10.9, -4.7] 0/5 | worst25 (seeds>=1, n=4) -7.5 [-12.0, -3.0] 0/4
-               who gains: 0/20 clients better off | by size: smallest -9.5 [-12.5, -6.6] 0/5; middle -7.0 [-13.2, -0.9] 0/5; largest -5.6 [-7.4, -3.8] 0/5 | Spearman(gain, n_train) +0.56, (gain, label entropy) +0.39 | weakest client -10.3
+               who gains: 0/20 clients better off on average; 0 better and 13 worse with a per-client 95% CI over 5 seeds excluding 0 (unadjusted) | by size: smallest -9.5 [-12.5, -6.6] 0/5; middle -7.0 [-13.2, -0.9] 0/5; largest -5.6 [-7.4, -3.8] 0/5 | Spearman(gain, n_train) +0.56 (p 0.01), (gain, label entropy) +0.39 (p 0.09) | weakest client -10.3 [-27.2, +6.5] 2/5 | per-client gains -14.7 to -0.3
 DP-FedAvg    minus local: mean (all, n=5) -19.2 [-19.7, -18.6] 0/5 | mean (seeds>=1, n=4) -19.3 [-19.5, -19.2] 0/4 | worst10 (all, n=5) -10.8 [-13.4, -8.2] 0/5 | worst10 (seeds>=1, n=4) -11.3 [-14.7, -7.8] 0/4 | worst25 (all, n=5) -12.2 [-14.0, -10.4] 0/5 | worst25 (seeds>=1, n=4) -12.7 [-14.4, -11.0] 0/4
-               who gains: 1/20 clients better off | by size: smallest -16.4 [-17.8, -14.9] 0/5; middle -26.1 [-28.7, -23.6] 0/5; largest -15.9 [-16.9, -15.0] 0/5 | Spearman(gain, n_train) -0.07, (gain, label entropy) +0.78 | weakest client +0.6
+               who gains: 1/20 clients better off on average; 0 better and 19 worse with a per-client 95% CI over 5 seeds excluding 0 (unadjusted) | by size: smallest -16.4 [-17.8, -14.9] 0/5; middle -26.1 [-28.7, -23.6] 0/5; largest -15.9 [-16.9, -15.0] 0/5 | Spearman(gain, n_train) -0.07 (p 0.78), (gain, label entropy) +0.78 (p 0.00) | weakest client +0.6 [-3.1, +4.3] 3/5 | per-client gains -40.4 to +0.6
 Holm-adjusted p (all seeds, family of 18): DP-FedAvg mean 0.000; DP-FedAvg worst25 0.001; IFCA mean 0.002; Fine-tuning mean 0.005; DP-FedAvg worst10 0.005; Per-FedAvg mean 0.005; IFCA worst25 0.027; MR-MTL mean 0.049; IFCA worst10 0.071; FedPer mean 0.171; Per-FedAvg worst25 0.216; FedPer worst25 0.223; FedPer worst10 0.258; Per-FedAvg worst10 0.792; MR-MTL worst10 0.991; Fine-tuning worst25 1.000; MR-MTL worst25 1.000; Fine-tuning worst10 1.000
 
-== K. Tuned comparison at the current picks (results/wp1_selection.csv; CIFAR-10, eps 2) ==
-DP-FedAvg    [fedavg-R800-S1-lr0.4] seeds [0, 1, 2, 3, 4]: mean 37.8 +- 1.9 | worst10 26.2 +- 3.3 | worst25 29.2 +- 2.6
-FedPer       [fedper-R800-S1-lr0.2] seeds [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]: mean 56.2 +- 0.7 | worst10 37.8 +- 1.4 | worst25 41.8 +- 0.8
-Fine-tuning  [fedavg-R800-S1-lr0.1-ft0.75] seeds [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]: mean 55.8 +- 0.4 | worst10 38.1 +- 1.3 | worst25 41.8 +- 0.6
-IFCA         [ifca-lr0.1-k20] seeds [0, 1, 2, 3, 4]: mean 53.6 +- 0.5 | worst10 34.6 +- 1.4 | worst25 38.9 +- 0.9
-Local only   [local-lr0.1] seeds [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]: mean 56.2 +- 0.4 | worst10 38.0 +- 1.5 | worst25 41.9 +- 0.9
-MR-MTL       [mrmtl-lr0.1-lam0.001] seeds [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]: mean 56.1 +- 0.4 | worst10 38.0 +- 1.7 | worst25 41.9 +- 0.9
-Per-FedAvg   [perfedavg-ms20-pa0.06-pb0.1] seeds [0, 1, 2, 3, 4]: mean 53.3 +- 1.2 | worst10 35.0 +- 6.5 | worst25 39.6 +- 2.9
+== K. Tuned comparison at the final picks (results/wp1_selection.csv; CIFAR-10, eps 2) ==
+DP-FedAvg    [fedavg-R800-S1-lr0.4] seeds [0, 1, 2, 3, 4]: mean 37.8 +- 1.9 | worst10 26.2 +- 3.3 | worst25 29.2 +- 2.6 | Jain 0.966 +- 0.014
+FedPer       [fedper-R800-S1-lr0.2] seeds [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]: mean 56.2 +- 0.7 | worst10 37.8 +- 1.4 | worst25 41.8 +- 0.8 | Jain 0.960 +- 0.003
+Fine-tuning  [fedavg-R800-S1-lr0.1-ft0.75] seeds [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]: mean 55.8 +- 0.4 | worst10 38.1 +- 1.3 | worst25 41.8 +- 0.6 | Jain 0.960 +- 0.002
+IFCA         [ifca-lr0.1-k20] seeds [0, 1, 2, 3, 4]: mean 53.6 +- 0.5 | worst10 34.6 +- 1.4 | worst25 38.9 +- 0.9 | Jain 0.949 +- 0.005
+Local only   [local-lr0.1] seeds [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]: mean 56.2 +- 0.4 | worst10 38.0 +- 1.5 | worst25 41.9 +- 0.9 | Jain 0.960 +- 0.003
+MR-MTL       [mrmtl-lr0.1-lam0.001] seeds [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]: mean 56.1 +- 0.4 | worst10 38.0 +- 1.7 | worst25 41.9 +- 0.9 | Jain 0.960 +- 0.003
+Per-FedAvg   [perfedavg-ms20-pa0.06-pb0.1] seeds [0, 1, 2, 3, 4]: mean 53.3 +- 1.2 | worst10 35.0 +- 6.5 | worst25 39.6 +- 2.9 | Jain 0.954 +- 0.012
 clients: n_train 540-3839; size groups of 7/6/7; weakest client under local-only training: #2 (n_train 718, label entropy 2.60 bits, accuracy 37.9)
 DP-FedAvg    minus local: mean (all, n=5) -18.3 [-20.5, -16.1] 0/5 | mean (seeds>=1, n=4) -18.9 [-21.0, -16.9] 0/4 | worst10 (all, n=5) -11.1 [-15.9, -6.2] 0/5 | worst10 (seeds>=1, n=4) -11.9 [-18.3, -5.5] 0/4 | worst25 (all, n=5) -12.4 [-15.9, -8.9] 0/5 | worst25 (seeds>=1, n=4) -13.3 [-17.0, -9.5] 0/4
-               who gains: 0/20 clients better off | by size: smallest -16.7 [-19.5, -13.9] 0/5; middle -23.5 [-28.8, -18.2] 0/5; largest -15.5 [-17.8, -13.3] 0/5 | Spearman(gain, n_train) -0.04, (gain, label entropy) +0.80 | weakest client -1.0
+               who gains: 0/20 clients better off on average; 0 better and 17 worse with a per-client 95% CI over 5 seeds excluding 0 (unadjusted) | by size: smallest -16.7 [-19.5, -13.9] 0/5; middle -23.5 [-28.8, -18.2] 0/5; largest -15.5 [-17.8, -13.3] 0/5 | Spearman(gain, n_train) -0.04 (p 0.88), (gain, label entropy) +0.80 (p 0.00) | weakest client -1.0 [-4.8, +2.8] 2/5 | per-client gains -36.7 to -1.0
 FedPer       minus local: mean (all, n=10) +0.0 [-0.4, +0.4] 6/10 | mean (seeds>=1, n=9) -0.1 [-0.5, +0.3] 5/9 | worst10 (all, n=10) -0.2 [-1.9, +1.5] 4/10 | worst10 (seeds>=1, n=9) -0.1 [-2.0, +1.8] 4/9 | worst25 (all, n=10) -0.1 [-1.0, +0.8] 5/10 | worst25 (seeds>=1, n=9) -0.2 [-1.2, +0.9] 4/9
-               who gains: 9/20 clients better off | by size: smallest -0.4 [-0.8, -0.0] 3/10; middle +0.7 [-0.3, +1.8] 7/10; largest -0.2 [-0.9, +0.5] 6/10 | Spearman(gain, n_train) +0.07, (gain, label entropy) +0.02 | weakest client -2.2
+               who gains: 9/20 clients better off on average; 6 better and 3 worse with a per-client 95% CI over 10 seeds excluding 0 (unadjusted) | by size: smallest -0.4 [-0.8, -0.0] 3/10; middle +0.7 [-0.3, +1.8] 7/10; largest -0.2 [-0.9, +0.5] 6/10 | Spearman(gain, n_train) +0.07 (p 0.78), (gain, label entropy) +0.02 (p 0.92) | weakest client -2.2 [-5.3, +0.8] 3/10 | per-client gains -4.4 to +3.9
 Fine-tuning  minus local: mean (all, n=10) -0.4 [-0.8, -0.0] 3/10 | mean (seeds>=1, n=9) -0.4 [-0.9, +0.0] 3/9 | worst10 (all, n=10) +0.1 [-1.3, +1.6] 5/10 | worst10 (seeds>=1, n=9) +0.2 [-1.5, +1.9] 5/9 | worst25 (all, n=10) -0.1 [-0.8, +0.5] 4/10 | worst25 (seeds>=1, n=9) -0.2 [-0.9, +0.6] 4/9
-               who gains: 8/20 clients better off | by size: smallest -0.2 [-0.6, +0.2] 4/10; middle -0.4 [-1.0, +0.1] 3/10; largest -0.6 [-1.4, +0.1] 4/10 | Spearman(gain, n_train) -0.12, (gain, label entropy) +0.27 | weakest client -1.0
+               who gains: 8/20 clients better off on average; 0 better and 4 worse with a per-client 95% CI over 10 seeds excluding 0 (unadjusted) | by size: smallest -0.2 [-0.6, +0.2] 4/10; middle -0.4 [-1.0, +0.1] 3/10; largest -0.6 [-1.4, +0.1] 4/10 | Spearman(gain, n_train) -0.12 (p 0.62), (gain, label entropy) +0.27 (p 0.25) | weakest client -1.0 [-2.9, +1.0] 4/10 | per-client gains -2.2 to +1.2
 IFCA         minus local: mean (all, n=5) -2.6 [-3.4, -1.8] 0/5 | mean (seeds>=1, n=4) -2.5 [-3.6, -1.4] 0/4 | worst10 (all, n=5) -2.7 [-6.4, +1.0] 1/5 | worst10 (seeds>=1, n=4) -2.0 [-6.8, +2.8] 1/4 | worst25 (all, n=5) -2.6 [-3.7, -1.5] 0/5 | worst25 (seeds>=1, n=4) -2.5 [-4.0, -1.0] 0/4
-               who gains: 2/20 clients better off | by size: smallest -0.8 [-1.8, +0.2] 1/5; middle -4.1 [-5.2, -3.0] 0/5; largest -3.0 [-4.6, -1.5] 0/5 | Spearman(gain, n_train) -0.38, (gain, label entropy) -0.34 | weakest client +0.7
+               who gains: 2/20 clients better off on average; 0 better and 10 worse with a per-client 95% CI over 5 seeds excluding 0 (unadjusted) | by size: smallest -0.8 [-1.8, +0.2] 1/5; middle -4.1 [-5.2, -3.0] 0/5; largest -3.0 [-4.6, -1.5] 0/5 | Spearman(gain, n_train) -0.38 (p 0.10), (gain, label entropy) -0.34 (p 0.14) | weakest client +0.7 [-1.0, +2.4] 2/5 | per-client gains -7.9 to +0.7
 MR-MTL       minus local: mean (all, n=10) -0.1 [-0.1, +0.0] 3/10 | mean (seeds>=1, n=9) -0.1 [-0.1, +0.0] 3/9 | worst10 (all, n=10) +0.0 [-0.3, +0.4] 4/10 | worst10 (seeds>=1, n=9) +0.1 [-0.3, +0.5] 4/9 | worst25 (all, n=10) +0.0 [-0.2, +0.2] 6/10 | worst25 (seeds>=1, n=9) +0.0 [-0.2, +0.3] 5/9
-               who gains: 5/20 clients better off | by size: smallest +0.0 [-0.1, +0.1] 6/10; middle -0.1 [-0.3, +0.0] 4/10; largest -0.1 [-0.2, -0.0] 1/10 | Spearman(gain, n_train) -0.46, (gain, label entropy) +0.05 | weakest client +0.1
+               who gains: 5/20 clients better off on average; 0 better and 2 worse with a per-client 95% CI over 10 seeds excluding 0 (unadjusted) | by size: smallest +0.0 [-0.1, +0.1] 6/10; middle -0.1 [-0.3, +0.0] 4/10; largest -0.1 [-0.2, -0.0] 1/10 | Spearman(gain, n_train) -0.46 (p 0.04), (gain, label entropy) +0.05 (p 0.82) | weakest client +0.1 [-0.4, +0.6] 3/10 | per-client gains -0.3 to +0.2
 Per-FedAvg   minus local: mean (all, n=5) -2.9 [-4.0, -1.7] 0/5 | mean (seeds>=1, n=4) -3.1 [-4.5, -1.8] 0/4 | worst10 (all, n=5) -2.2 [-10.5, +6.1] 3/5 | worst10 (seeds>=1, n=4) -3.2 [-14.8, +8.4] 2/4 | worst25 (all, n=5) -1.9 [-5.5, +1.6] 1/5 | worst25 (seeds>=1, n=4) -2.8 [-6.7, +1.1] 0/4
-               who gains: 2/20 clients better off | by size: smallest -1.5 [-3.5, +0.5] 1/5; middle -3.2 [-4.6, -1.8] 0/5; largest -3.9 [-5.3, -2.5] 0/5 | Spearman(gain, n_train) -0.37, (gain, label entropy) -0.03 | weakest client -3.3
+               who gains: 2/20 clients better off on average; 1 better and 10 worse with a per-client 95% CI over 5 seeds excluding 0 (unadjusted) | by size: smallest -1.5 [-3.5, +0.5] 1/5; middle -3.2 [-4.6, -1.8] 0/5; largest -3.9 [-5.3, -2.5] 0/5 | Spearman(gain, n_train) -0.37 (p 0.11), (gain, label entropy) -0.03 (p 0.90) | weakest client -3.3 [-18.3, +11.7] 3/5 | per-client gains -8.0 to +1.6
 Holm-adjusted p (all seeds, family of 18): DP-FedAvg mean 0.000; DP-FedAvg worst25 0.010; IFCA mean 0.014; Per-FedAvg mean 0.038; IFCA worst25 0.038; DP-FedAvg worst10 0.042; Fine-tuning mean 0.427; MR-MTL mean 1.000; IFCA worst10 1.000; Per-FedAvg worst25 1.000; Per-FedAvg worst10 1.000; Fine-tuning worst25 1.000; MR-MTL worst25 1.000; FedPer worst10 1.000; MR-MTL worst10 1.000; Fine-tuning worst10 1.000; FedPer worst25 1.000; FedPer mean 1.000
+-- same clients gain at both? Spearman(per-client gain at the 24-Nov picks, at the final picks): FedPer +0.70 (p 0.00); Fine-tuning +0.40 (p 0.08); MR-MTL +0.57 (p 0.01); Per-FedAvg +0.89 (p 0.00); IFCA -0.23 (p 0.32); DP-FedAvg +0.98 (p 0.00)
 
-== L. ACSIncome final rerun at the tuned settings (stage B4, queue Q50a-d; private runs delta 1e-6) ==
-(eps 8 / 2 / 0.5 and clipping only at the eps-2 pick, no DP at the no-DP pick; mean / worst-10% of client test accuracy, mean +- SD over seeds, n = seeds; 'local 0.8' = local-only training at its runner-up rate)
-Local only   [local-lr1.6 | no DP local-lr0.4] no DP 79.7+-0.2/75.7+-0.9 (n=3)  clip only 80.0+-0.0/77.1+-0.0 (n=3)  eps 8 79.9+-0.1/76.2+-1.0 (n=3)  eps 2 79.3+-0.2/73.4+-1.2 (n=3)  eps 0.5 76.7+-0.2/64.6+-1.3 (n=3)
-FedPer       [fedper-lr6.4 | no DP fedper-lr0.8] no DP 80.5+-0.1/77.4+-0.0 (n=3)  clip only 79.9+-0.2/76.8+-0.2 (n=3)  eps 8 79.9+-0.1/76.7+-0.3 (n=3)  eps 2 79.9+-0.0/76.7+-0.2 (n=3)  eps 0.5 77.3+-0.2/58.7+-1.2 (n=3)
-Fine-tuning  [fedavg-lr1.6 | no DP fedavg-lr0.4] no DP 79.8+-0.1/75.5+-0.2 (n=3)  clip only 80.0+-0.1/76.8+-0.3 (n=3)  eps 8 79.9+-0.0/76.6+-0.2 (n=3)  eps 2 79.7+-0.0/76.1+-0.4 (n=3)  eps 0.5 78.3+-0.2/69.7+-2.3 (n=3)
-MR-MTL       [mrmtl-lr1.6-lam0.01 | no DP mrmtl-lr0.2-lam0.01] no DP 79.8+-0.1/76.4+-0.4 (n=3)  clip only 79.9+-0.1/76.6+-0.2 (n=3)  eps 8 79.9+-0.0/76.5+-0.1 (n=3)  eps 2 79.7+-0.1/75.9+-0.8 (n=3)  eps 0.5 78.0+-0.2/68.9+-1.0 (n=3)
-Per-FedAvg   [perfedavg-pa3.2-pb6.4 | no DP perfedavg-pa0.4-pb0.8] no DP 79.6+-0.1/75.9+-0.2 (n=3)  clip only 80.1+-0.1/76.6+-0.2 (n=3)  eps 8 79.8+-0.2/75.1+-0.8 (n=3)  eps 2 79.5+-0.2/73.8+-1.3 (n=3)  eps 0.5 77.7+-0.1/64.3+-2.0 (n=3)
-IFCA         [ifca-lr3.2 | no DP ifca-lr1.6] no DP 79.9+-0.2/77.0+-0.2 (n=3)  clip only 79.7+-0.3/76.4+-0.4 (n=3)  eps 8 80.1+-0.1/76.6+-0.2 (n=3)  eps 2 80.1+-0.2/76.5+-0.3 (n=3)  eps 0.5 79.5+-0.2/75.4+-0.6 (n=3)
-DP-FedAvg    [fedavg-lr6.4 | no DP fedavg-lr1.6] no DP 79.8+-0.1/76.9+-0.2 (n=3)  clip only 79.6+-0.1/76.3+-0.2 (n=3)  eps 8 79.5+-0.0/76.2+-0.1 (n=3)  eps 2 79.4+-0.0/76.1+-0.1 (n=3)  eps 0.5 79.2+-0.1/75.9+-0.2 (n=3)
-Local 0.8    [local-lr0.8 | no DP None] clip only 79.3+-0.0/76.3+-0.1 (n=3)  eps 8 79.4+-0.0/76.5+-0.2 (n=3)  eps 2 79.2+-0.0/75.7+-0.5 (n=3)  eps 0.5 77.6+-0.1/68.2+-0.5 (n=3)
+== L. ACSIncome final rerun at the tuned settings (stage B4; private runs delta 1e-6), seeds 0-2 ==
+(no DP at the no-DP pick; clipping only and eps 2 at the eps-2 pick (section H); eps 8 / 0.5 at the per-eps picks (section O); 'carried' = eps 8 / 0.5 at the eps-2 pick. Mean / worst-10% of client test accuracy, mean +- SD over seeds, n = seeds. 'Local 0.8' = local-only training at its eps-2 runner-up rate, the tail check)
+Local only   [no DP local-lr0.4 | eps 8 local-lr1.6-d1e-06 | eps 2 local-lr1.6-d1e-06 | eps 0.5 local-lr0.4-d1e-06] no DP 79.7+-0.2/75.7+-0.9 (n=3)  clip only 80.0+-0.0/77.1+-0.0 (n=3)  eps 8 79.9+-0.1/76.2+-1.0 (n=3)  eps 2 79.3+-0.2/73.4+-1.2 (n=3)  eps 0.5 78.0+-0.0/72.9+-0.3 (n=3)  eps 8 carried 79.9+-0.1/76.2+-1.0 (n=3)  eps 0.5 carried 76.7+-0.2/64.6+-1.3 (n=3)
+FedPer       [no DP fedper-lr0.8 | eps 8 fedper-lr6.4-d1e-06 | eps 2 fedper-lr6.4-d1e-06 | eps 0.5 fedper-lr1.6-d1e-06] no DP 80.5+-0.1/77.4+-0.0 (n=3)  clip only 79.9+-0.2/76.8+-0.2 (n=3)  eps 8 79.9+-0.1/76.7+-0.3 (n=3)  eps 2 79.9+-0.0/76.7+-0.2 (n=3)  eps 0.5 79.1+-0.1/74.8+-0.9 (n=3)  eps 8 carried 79.9+-0.1/76.7+-0.3 (n=3)  eps 0.5 carried 77.3+-0.2/58.7+-1.2 (n=3)
+Fine-tuning  [no DP fedavg-lr0.4 | eps 8 fedavg-lr1.6-d1e-06 | eps 2 fedavg-lr1.6-d1e-06 | eps 0.5 fedavg-lr0.8-d1e-06] no DP 79.8+-0.1/75.5+-0.2 (n=3)  clip only 80.0+-0.1/76.8+-0.3 (n=3)  eps 8 79.9+-0.0/76.6+-0.2 (n=3)  eps 2 79.7+-0.0/76.1+-0.4 (n=3)  eps 0.5 78.8+-0.1/74.1+-0.8 (n=3)  eps 8 carried 79.9+-0.0/76.6+-0.2 (n=3)  eps 0.5 carried 78.3+-0.2/69.7+-2.3 (n=3)
+MR-MTL       [no DP mrmtl-lr0.2-lam0.01 | eps 8 mrmtl-lr1.6-lam0.01-d1e-06 | eps 2 mrmtl-lr1.6-lam0.01-d1e-06 | eps 0.5 mrmtl-lr0.8-lam0.01-d1e-06] no DP 79.8+-0.1/76.4+-0.4 (n=3)  clip only 79.9+-0.1/76.6+-0.2 (n=3)  eps 8 79.9+-0.0/76.5+-0.1 (n=3)  eps 2 79.7+-0.1/75.9+-0.8 (n=3)  eps 0.5 78.4+-0.1/72.2+-0.7 (n=3)  eps 8 carried 79.9+-0.0/76.5+-0.1 (n=3)  eps 0.5 carried 78.0+-0.2/68.9+-1.0 (n=3)
+Per-FedAvg   [no DP perfedavg-pa0.4-pb0.8 | eps 8 perfedavg-pa3.2-pb6.4-d1e-06 | eps 2 perfedavg-pa3.2-pb6.4-d1e-06 | eps 0.5 perfedavg-pa0.8-pb1.6-d1e-06] no DP 79.6+-0.1/75.9+-0.2 (n=3)  clip only 80.1+-0.1/76.6+-0.2 (n=3)  eps 8 79.8+-0.2/75.1+-0.8 (n=3)  eps 2 79.5+-0.2/73.8+-1.3 (n=3)  eps 0.5 78.8+-0.0/74.7+-0.5 (n=3)  eps 8 carried 79.8+-0.2/75.1+-0.8 (n=3)  eps 0.5 carried 77.7+-0.1/64.3+-2.0 (n=3)
+IFCA         [no DP ifca-lr1.6 | eps 8 ifca-lr3.2-d1e-06 | eps 2 ifca-lr3.2-d1e-06 | eps 0.5 ifca-lr3.2-d1e-06] no DP 79.9+-0.2/77.0+-0.2 (n=3)  clip only 79.7+-0.3/76.4+-0.4 (n=3)  eps 8 80.1+-0.1/76.6+-0.2 (n=3)  eps 2 80.1+-0.2/76.5+-0.3 (n=3)  eps 0.5 79.5+-0.2/75.4+-0.6 (n=3)  eps 8 carried 80.1+-0.1/76.6+-0.2 (n=3)  eps 0.5 carried 79.5+-0.2/75.4+-0.6 (n=3)
+DP-FedAvg    [no DP fedavg-lr1.6 | eps 8 fedavg-lr3.2-d1e-06 | eps 2 fedavg-lr6.4-d1e-06 | eps 0.5 fedavg-lr6.4-d1e-06] no DP 79.8+-0.1/76.9+-0.2 (n=3)  clip only 79.6+-0.1/76.3+-0.2 (n=3)  eps 8 79.4+-0.1/76.1+-0.2 (n=3)  eps 2 79.4+-0.0/76.1+-0.1 (n=3)  eps 0.5 79.2+-0.1/75.9+-0.2 (n=3)  eps 8 carried 79.5+-0.0/76.2+-0.1 (n=3)  eps 0.5 carried 79.2+-0.1/75.9+-0.2 (n=3)
+Local 0.8    [local-lr0.8-d1e-06] eps 2 79.2+-0.0/75.7+-0.5 (n=3)
 -- cost of DP at eps 2 (mean accuracy, averaged over seeds): total = no DP - eps 2; clipping = no DP - clip only; noise = clip only - eps 2
    Local only   total +0.4  clipping -0.3  noise +0.7
    FedPer       total +0.6  clipping +0.6  noise +0.0
@@ -402,17 +403,131 @@ Local 0.8    [local-lr0.8 | no DP None] clip only 79.3+-0.0/76.3+-0.1 (n=3)  eps
    Per-FedAvg   total +0.0  clipping -0.5  noise +0.6
    IFCA         total -0.1  clipping +0.2  noise -0.3
    DP-FedAvg    total +0.3  clipping +0.2  noise +0.1
--- minus Local only, paired by seed: mean / worst-10% difference [95% CI], seeds ahead on worst-10%
-   FedPer       no DP: +0.8 [+0.4,+1.3] / +1.7 [-0.5,+3.9] 3/3 | eps 8: +0.0 [-0.2,+0.3] / +0.6 [-1.9,+3.0] 2/3 | eps 2: +0.6 [+0.2,+1.1] / +3.4 [+0.0,+6.7] 3/3 | eps 0.5: +0.6 [+0.1,+1.1] / -6.0 [-9.7,-2.3] 0/3
-   Fine-tuning  no DP: +0.1 [-0.2,+0.4] / -0.2 [-2.4,+2.0] 1/3 | eps 8: +0.0 [-0.3,+0.4] / +0.4 [-1.9,+2.7] 2/3 | eps 2: +0.4 [+0.0,+0.8] / +2.8 [+0.3,+5.3] 3/3 | eps 0.5: +1.6 [+0.7,+2.5] / +5.0 [-2.2,+12.2] 3/3
-   MR-MTL       no DP: +0.1 [-0.2,+0.3] / +0.7 [-0.6,+2.0] 3/3 | eps 8: +0.1 [-0.2,+0.3] / +0.3 [-1.9,+2.6] 2/3 | eps 2: +0.4 [+0.2,+0.6] / +2.5 [+1.2,+3.9] 3/3 | eps 0.5: +1.3 [+0.5,+2.2] / +4.3 [-0.7,+9.3] 3/3
-   Per-FedAvg   no DP: -0.2 [-0.6,+0.3] / +0.2 [-1.8,+2.1] 1/3 | eps 8: -0.1 [-0.6,+0.4] / -1.1 [-5.4,+3.3] 1/3 | eps 2: +0.2 [-0.4,+0.9] / +0.4 [-4.6,+5.4] 1/3 | eps 0.5: +1.0 [+0.7,+1.2] / -0.3 [-3.5,+2.9] 1/3
-   IFCA         no DP: +0.2 [-0.6,+1.1] / +1.2 [-1.3,+3.8] 3/3 | eps 8: +0.2 [-0.2,+0.6] / +0.4 [-1.6,+2.4] 2/3 | eps 2: +0.8 [+0.1,+1.4] / +3.1 [+0.1,+6.1] 3/3 | eps 0.5: +2.8 [+1.9,+3.8] / +10.8 [+6.4,+15.2] 3/3
-   DP-FedAvg    no DP: +0.1 [-0.4,+0.5] / +1.2 [-1.3,+3.7] 3/3 | eps 8: -0.4 [-0.7,-0.0] / -0.0 [-2.6,+2.6] 1/3 | eps 2: +0.1 [-0.4,+0.6] / +2.7 [-0.5,+6.0] 3/3 | eps 0.5: +2.5 [+1.9,+3.1] / +11.2 [+7.9,+14.5] 3/3
--- minus Local 0.8, paired by seed: mean / worst-10% difference [95% CI], seeds ahead on worst-10%
-   FedPer       eps 8: +0.5 [+0.4,+0.7] / +0.2 [-0.8,+1.3] 2/3 | eps 2: +0.8 [+0.6,+0.9] / +1.0 [-0.9,+2.8] 3/3 | eps 0.5: -0.3 [-0.9,+0.3] / -9.5 [-12.6,-6.5] 0/3
-   Fine-tuning  eps 8: +0.5 [+0.4,+0.6] / +0.1 [-0.2,+0.4] 2/3 | eps 2: +0.5 [+0.5,+0.6] / +0.4 [-0.3,+1.1] 3/3 | eps 0.5: +0.7 [+0.1,+1.3] / +1.5 [-4.6,+7.5] 2/3
-   MR-MTL       eps 8: +0.6 [+0.5,+0.6] / +0.0 [-0.2,+0.2] 2/3 | eps 2: +0.5 [+0.4,+0.7] / +0.2 [-1.3,+1.6] 2/3 | eps 0.5: +0.4 [-0.1,+0.9] / +0.7 [-2.6,+4.0] 2/3
-   Per-FedAvg   eps 8: +0.4 [+0.0,+0.8] / -1.4 [-4.0,+1.2] 0/3 | eps 2: +0.3 [-0.1,+0.8] / -2.0 [-5.3,+1.4] 0/3 | eps 0.5: +0.1 [-0.1,+0.2] / -3.9 [-8.1,+0.4] 0/3
-   IFCA         eps 8: +0.7 [+0.4,+1.0] / +0.1 [-0.1,+0.3] 3/3 | eps 2: +0.9 [+0.4,+1.4] / +0.7 [-1.0,+2.4] 2/3 | eps 0.5: +1.9 [+1.3,+2.6] / +7.2 [+4.6,+9.9] 3/3
-   DP-FedAvg    eps 8: +0.1 [+0.0,+0.2] / -0.4 [-1.1,+0.4] 1/3 | eps 2: +0.2 [+0.1,+0.4] / +0.4 [-1.2,+1.9] 2/3 | eps 0.5: +1.6 [+1.3,+1.9] / +7.7 [+6.1,+9.2] 3/3
+-- minus Local only under the same condition, paired by seed: mean / worst-10% [95% CI], seeds ahead
+   FedPer       no DP: mean +0.8 [+0.4,+1.3] 3/3 worst10 +1.7 [-0.5,+3.9] 3/3 || eps 8: mean +0.0 [-0.2,+0.3] 1/3 worst10 +0.6 [-1.9,+3.0] 2/3 || eps 2: mean +0.6 [+0.2,+1.1] 3/3 worst10 +3.4 [+0.0,+6.7] 3/3 || eps 0.5: mean +1.1 [+1.0,+1.3] 3/3 worst10 +1.9 [+0.4,+3.4] 3/3 || eps 0.5 carried: mean +0.6 [+0.1,+1.1] 3/3 worst10 -6.0 [-9.7,-2.3] 0/3
+   Fine-tuning  no DP: mean +0.1 [-0.2,+0.4] 2/3 worst10 -0.2 [-2.4,+2.0] 1/3 || eps 8: mean +0.0 [-0.3,+0.4] 2/3 worst10 +0.4 [-1.9,+2.7] 2/3 || eps 2: mean +0.4 [+0.0,+0.8] 3/3 worst10 +2.8 [+0.3,+5.3] 3/3 || eps 0.5: mean +0.8 [+0.6,+0.9] 3/3 worst10 +1.2 [-0.8,+3.3] 3/3 || eps 0.5 carried: mean +1.6 [+0.7,+2.5] 3/3 worst10 +5.0 [-2.2,+12.2] 3/3
+   MR-MTL       no DP: mean +0.1 [-0.2,+0.3] 2/3 worst10 +0.7 [-0.6,+2.0] 3/3 || eps 8: mean +0.1 [-0.2,+0.3] 2/3 worst10 +0.3 [-1.9,+2.6] 2/3 || eps 2: mean +0.4 [+0.2,+0.6] 3/3 worst10 +2.5 [+1.2,+3.9] 3/3 || eps 0.5: mean +0.4 [+0.2,+0.6] 3/3 worst10 -0.6 [-2.9,+1.6] 1/3 || eps 0.5 carried: mean +1.3 [+0.5,+2.2] 3/3 worst10 +4.3 [-0.7,+9.3] 3/3
+   Per-FedAvg   no DP: mean -0.2 [-0.6,+0.3] 0/3 worst10 +0.2 [-1.8,+2.1] 1/3 || eps 8: mean -0.1 [-0.6,+0.4] 1/3 worst10 -1.1 [-5.4,+3.3] 1/3 || eps 2: mean +0.2 [-0.4,+0.9] 2/3 worst10 +0.4 [-4.6,+5.4] 1/3 || eps 0.5: mean +0.8 [+0.7,+1.0] 3/3 worst10 +1.9 [+0.9,+2.8] 3/3 || eps 0.5 carried: mean +1.0 [+0.7,+1.2] 3/3 worst10 -0.3 [-3.5,+2.9] 1/3
+   IFCA         no DP: mean +0.2 [-0.6,+1.1] 2/3 worst10 +1.2 [-1.3,+3.8] 3/3 || eps 8: mean +0.2 [-0.2,+0.6] 3/3 worst10 +0.4 [-1.6,+2.4] 2/3 || eps 2: mean +0.8 [+0.1,+1.4] 3/3 worst10 +3.1 [+0.1,+6.1] 3/3 || eps 0.5: mean +1.5 [+1.0,+2.1] 3/3 worst10 +2.6 [+0.4,+4.7] 3/3 || eps 0.5 carried: mean +2.8 [+1.9,+3.8] 3/3 worst10 +10.8 [+6.4,+15.2] 3/3
+   DP-FedAvg    no DP: mean +0.1 [-0.4,+0.5] 2/3 worst10 +1.2 [-1.3,+3.7] 3/3 || eps 8: mean -0.4 [-0.7,-0.2] 0/3 worst10 -0.1 [-2.4,+2.2] 1/3 || eps 2: mean +0.1 [-0.4,+0.6] 2/3 worst10 +2.7 [-0.5,+6.0] 3/3 || eps 0.5: mean +1.2 [+1.0,+1.4] 3/3 worst10 +3.0 [+2.0,+4.0] 3/3 || eps 0.5 carried: mean +2.5 [+1.9,+3.1] 3/3 worst10 +11.2 [+7.9,+14.5] 3/3
+-- minus Local 0.8 at eps 2 (tail check), paired by seed
+   FedPer       mean +0.8 [+0.6,+0.9] 3/3 worst10 +1.0 [-0.9,+2.8] 3/3
+   Fine-tuning  mean +0.5 [+0.5,+0.6] 3/3 worst10 +0.4 [-0.3,+1.1] 3/3
+   MR-MTL       mean +0.5 [+0.4,+0.7] 3/3 worst10 +0.2 [-1.3,+1.6] 2/3
+   Per-FedAvg   mean +0.3 [-0.1,+0.8] 3/3 worst10 -2.0 [-5.3,+1.4] 0/3
+   IFCA         mean +0.9 [+0.4,+1.4] 3/3 worst10 +0.7 [-1.0,+2.4] 2/3
+   DP-FedAvg    mean +0.2 [+0.1,+0.4] 3/3 worst10 +0.4 [-1.2,+1.9] 2/3
+-- re-tuned (per-eps pick) minus carried over (eps-2 pick), paired by seed
+   Local only   eps 8: same rate || eps 0.5: mean +1.3 [+0.8,+1.7] 3/3 worst10 +8.2 [+5.9,+10.6] 3/3
+   FedPer       eps 8: same rate || eps 0.5: mean +1.8 [+1.2,+2.5] 3/3 worst10 +16.1 [+11.9,+20.3] 3/3
+   Fine-tuning  eps 8: same rate || eps 0.5: mean +0.5 [+0.0,+0.9] 3/3 worst10 +4.4 [+0.5,+8.3] 3/3
+   MR-MTL       eps 8: same rate || eps 0.5: mean +0.3 [+0.1,+0.5] 3/3 worst10 +3.3 [+2.4,+4.2] 3/3
+   Per-FedAvg   eps 8: same rate || eps 0.5: mean +1.2 [+0.9,+1.4] 3/3 worst10 +10.4 [+6.5,+14.3] 3/3
+   IFCA         eps 8: same rate || eps 0.5: same rate
+   DP-FedAvg    eps 8: mean -0.0 [-0.2,+0.1] 1/3 worst10 -0.1 [-0.4,+0.2] 1/3 || eps 0.5: same rate
+-- spread of worst-10% accuracy across the seven mechanisms (highest minus lowest 3-seed mean)
+   eps 8 carried    1.6 (FedPer 76.7, Per-FedAvg 75.1)
+   eps 8            1.6 (FedPer 76.7, Per-FedAvg 75.1)
+   eps 2            3.4 (FedPer 76.7, Local only 73.4)
+   eps 0.5 carried  17.2 (DP-FedAvg 75.9, FedPer 58.7)
+   eps 0.5          3.6 (DP-FedAvg 75.9, MR-MTL 72.2)
+-- IFCA: clients per cluster at the end of training (k = 3, largest first; one entry per seed)
+   no DP    [ifca-lr1.6] 50/1/0, 51/0/0, 50/1/0
+   eps 8    [ifca-lr3.2-d1e-06] 36/14/1, 35/16/0, 40/10/1
+   eps 2    [ifca-lr3.2-d1e-06] 36/14/1, 35/15/1, 40/10/1
+   eps 0.5  [ifca-lr3.2-d1e-06] 28/23/0, 37/14/0, 26/14/11
+
+== M. CIFAR-10 across budgets: each mechanism at its per-eps pick (section O; eps 2 = wp1_selection.csv), seeds 0-2 ==
+(mean / worst-10% / worst-25% of client test accuracy, mean +- SD over seeds; differences paired by seed with a t-based 95% CI and the number of seeds ahead; 'carried' = the eps-2 pick run at eps 8 / 0.5)
+-- eps 8
+   Local only   [local-lr0.2] 59.5+-0.4/42.9+-1.4/45.2+-0.8 (n=3)
+   FedPer       [fedper-R800-S1-lr0.4] 60.8+-0.5/44.0+-1.3/47.4+-0.2 (n=3) | minus local: mean +1.4 [-0.1,+2.8] 3/3 worst10 +1.1 [-2.4,+4.6] 2/3 worst25 +2.2 [+0.0,+4.3] 3/3
+   Fine-tuning  [fedavg-R800-S1-lr0.2-ft0.75] 58.5+-0.3/40.1+-1.3/44.4+-0.8 (n=3) | minus local: mean -1.0 [-1.5,-0.4] 0/3 worst10 -2.8 [-7.8,+2.2] 0/3 worst25 -0.7 [-2.1,+0.7] 0/3
+   MR-MTL       [mrmtl-lr0.2-lam0.001] 59.3+-0.4/42.7+-1.3/45.2+-0.7 (n=3) | minus local: mean -0.1 [-0.3,+0.0] 0/3 worst10 -0.2 [-0.4,+0.1] 0/3 worst25 +0.0 [-0.3,+0.3] 1/3
+   DP-FedAvg    [fedavg-R800-S1-lr0.8] 44.3+-1.9/31.9+-3.5/34.9+-2.7 (n=3) | minus local: mean -15.2 [-20.6,-9.8] 0/3 worst10 -10.9 [-18.5,-3.4] 0/3 worst25 -10.3 [-17.4,-3.2] 0/3
+-- eps 2
+   Local only   [local-lr0.1] 56.3+-0.5/36.8+-2.1/41.4+-0.8 (n=3)
+   FedPer       [fedper-R800-S1-lr0.2] 56.8+-0.6/37.6+-2.2/41.9+-1.1 (n=3) | minus local: mean +0.5 [-0.3,+1.4] 3/3 worst10 +0.8 [-9.0,+10.6] 1/3 worst25 +0.5 [-4.2,+5.3] 2/3
+   Fine-tuning  [fedavg-R800-S1-lr0.1-ft0.75] 55.8+-0.2/38.7+-0.9/41.5+-0.4 (n=3) | minus local: mean -0.5 [-1.4,+0.4] 0/3 worst10 +1.9 [-3.2,+7.0] 2/3 worst25 +0.1 [-1.1,+1.3] 1/3
+   MR-MTL       [mrmtl-lr0.1-lam0.001] 56.3+-0.6/36.9+-2.2/41.6+-0.9 (n=3) | minus local: mean +0.0 [-0.2,+0.3] 2/3 worst10 +0.1 [-1.1,+1.3] 1/3 worst25 +0.2 [-0.2,+0.7] 3/3
+   DP-FedAvg    [fedavg-R800-S1-lr0.4] 38.8+-1.4/28.1+-2.7/30.8+-1.5 (n=3) | minus local: mean -17.4 [-21.0,-13.9] 0/3 worst10 -8.7 [-16.7,-0.8] 0/3 worst25 -10.5 [-14.6,-6.4] 0/3
+-- eps 0.5
+   Local only   [local] 49.7+-0.7/24.6+-3.4/32.3+-2.0 (n=3)
+   FedPer       [fedper-R800-S1-lr0.1] 49.1+-1.7/26.5+-9.0/32.2+-5.4 (n=3) | minus local: mean -0.6 [-3.6,+2.3] 1/3 worst10 +1.9 [-20.7,+24.6] 2/3 worst25 -0.1 [-12.2,+11.9] 2/3
+   Fine-tuning  [fedavg-R800-S1-ft0.75] 50.6+-0.4/30.5+-3.0/34.7+-1.5 (n=3) | minus local: mean +0.9 [-1.7,+3.5] 2/3 worst10 +5.9 [-9.7,+21.5] 2/3 worst25 +2.4 [-6.1,+11.0] 2/3
+   MR-MTL       [mrmtl-lam0.001] 49.8+-0.7/25.1+-3.7/32.7+-2.0 (n=3) | minus local: mean +0.1 [-0.1,+0.2] 3/3 worst10 +0.5 [-0.5,+1.5] 3/3 worst25 +0.4 [-0.2,+0.9] 3/3
+   DP-FedAvg    [fedavg-R800-S1-lr0.2] 29.7+-0.2/16.1+-1.5/18.8+-0.5 (n=3) | minus local: mean -20.0 [-22.1,-17.9] 0/3 worst10 -8.5 [-15.7,-1.3] 0/3 worst25 -13.4 [-19.3,-7.6] 0/3
+-- re-tuned (per-eps pick) minus carried over (eps-2 pick), paired by seed
+   eps 8   Local only   carried [local-lr0.1] 58.9+-0.5/41.2+-2.4/44.9+-1.3 (n=3) -> re-tuned 59.5+-0.4/42.9+-1.4/45.2+-0.8 (n=3) | mean +0.6 [+0.3,+0.9] 3/3 worst10 +1.7 [-0.9,+4.2] 3/3 worst25 +0.3 [-1.5,+2.1] 2/3
+   eps 8   FedPer       carried [fedper-R800-S1-lr0.2] 59.8+-0.8/44.3+-1.2/47.1+-0.5 (n=3) -> re-tuned 60.8+-0.5/44.0+-1.3/47.4+-0.2 (n=3) | mean +1.0 [-0.1,+2.1] 3/3 worst10 -0.4 [-1.7,+1.0] 1/3 worst25 +0.2 [-1.2,+1.7] 1/3
+   eps 8   Fine-tuning  carried [fedavg-R800-S1-lr0.1-ft0.75] 58.2+-0.4/39.8+-2.3/43.4+-1.4 (n=3) -> re-tuned 58.5+-0.3/40.1+-1.3/44.4+-0.8 (n=3) | mean +0.3 [-0.1,+0.8] 3/3 worst10 +0.3 [-2.8,+3.3] 1/3 worst25 +1.0 [-0.9,+2.9] 3/3
+   eps 8   MR-MTL       carried [mrmtl-lr0.1-lam0.001] 58.9+-0.5/41.1+-2.4/44.9+-1.3 (n=3) -> re-tuned 59.3+-0.4/42.7+-1.3/45.2+-0.7 (n=3) | mean +0.5 [-0.0,+1.0] 3/3 worst10 +1.6 [-1.0,+4.3] 3/3 worst25 +0.3 [-1.5,+2.1] 2/3
+   eps 8   DP-FedAvg    carried [fedavg-R800-S1-lr0.4] 44.0+-1.4/33.7+-1.5/36.3+-1.3 (n=3) -> re-tuned 44.3+-1.9/31.9+-3.5/34.9+-2.7 (n=3) | mean +0.3 [-3.1,+3.7] 1/3 worst10 -1.8 [-12.2,+8.6] 1/3 worst25 -1.4 [-5.0,+2.1] 0/3
+   eps 0.5 Local only   carried [local-lr0.1] 49.6+-0.1/22.7+-3.7/31.3+-1.0 (n=3) -> re-tuned 49.7+-0.7/24.6+-3.4/32.3+-2.0 (n=3) | mean +0.1 [-2.0,+2.1] 1/3 worst10 +1.9 [-11.0,+14.8] 2/3 worst25 +1.0 [-5.3,+7.3] 2/3
+   eps 0.5 FedPer       carried [fedper-R800-S1-lr0.2] 47.3+-1.0/23.8+-3.1/29.8+-2.4 (n=3) -> re-tuned 49.1+-1.7/26.5+-9.0/32.2+-5.4 (n=3) | mean +1.7 [-0.5,+4.0] 3/3 worst10 +2.7 [-22.0,+27.5] 2/3 worst25 +2.4 [-12.3,+17.1] 2/3
+   eps 0.5 Fine-tuning  carried [fedavg-R800-S1-lr0.1-ft0.75] 49.7+-1.2/23.3+-6.9/31.4+-2.8 (n=3) -> re-tuned 50.6+-0.4/30.5+-3.0/34.7+-1.5 (n=3) | mean +0.9 [-1.7,+3.5] 3/3 worst10 +7.2 [-7.2,+21.6] 3/3 worst25 +3.3 [-2.8,+9.5] 3/3
+   eps 0.5 MR-MTL       carried [mrmtl-lr0.1-lam0.001] 49.5+-0.2/22.5+-4.1/31.2+-1.3 (n=3) -> re-tuned 49.8+-0.7/25.1+-3.7/32.7+-2.0 (n=3) | mean +0.2 [-2.1,+2.5] 1/3 worst10 +2.6 [-12.5,+17.8] 2/3 worst25 +1.5 [-5.8,+8.8] 2/3
+   eps 0.5 DP-FedAvg    carried [fedavg-R800-S1-lr0.4] 28.7+-0.8/16.3+-4.4/18.7+-3.5 (n=3) -> re-tuned 29.7+-0.2/16.1+-1.5/18.8+-0.5 (n=3) | mean +1.0 [-1.4,+3.5] 3/3 worst10 -0.2 [-13.0,+12.6] 1/3 worst25 +0.1 [-9.7,+9.9] 1/3
+-- minus local, carried over (each mechanism and local-only training at their eps-2 picks), paired by seed
+   eps 8   FedPer       mean +1.0 [-0.2,+2.2] 3/3 worst10 +3.1 [-1.2,+7.4] 3/3 worst25 +2.2 [+0.3,+4.2] 3/3
+   eps 8   Fine-tuning  mean -0.7 [-1.0,-0.4] 0/3 worst10 -1.3 [-11.8,+9.2] 2/3 worst25 -1.4 [-6.5,+3.6] 1/3
+   eps 8   MR-MTL       mean -0.0 [-0.1,+0.1] 2/3 worst10 -0.1 [-0.8,+0.5] 1/3 worst25 -0.0 [-0.3,+0.3] 1/3
+   eps 8   DP-FedAvg    mean -14.9 [-18.2,-11.6] 0/3 worst10 -7.5 [-16.9,+1.9] 0/3 worst25 -8.6 [-12.2,-4.9] 0/3
+   eps 0.5 FedPer       mean -2.3 [-5.0,+0.4] 0/3 worst10 +1.1 [-9.5,+11.6] 2/3 worst25 -1.5 [-7.8,+4.8] 1/3
+   eps 0.5 Fine-tuning  mean +0.1 [-2.8,+3.0] 2/3 worst10 +0.6 [-23.0,+24.1] 1/3 worst25 +0.1 [-8.9,+9.1] 1/3
+   eps 0.5 MR-MTL       mean -0.1 [-0.3,+0.1] 1/3 worst10 -0.2 [-1.6,+1.1] 1/3 worst25 -0.1 [-0.9,+0.7] 1/3
+   eps 0.5 DP-FedAvg    mean -21.0 [-23.2,-18.7] 0/3 worst10 -6.4 [-25.7,+12.9] 0/3 worst25 -12.5 [-23.4,-1.7] 0/3
+
+== N. CIFAR-10: where the cost of DP comes from, seeds 0-2, each condition at its own best rate (seed-0 validation, as in section G) ==
+(clipping cost = no DP - clipping only; noise cost = clipping only - eps 2; total = no DP - eps 2; mean / worst-10% of client test accuracy; differences paired by seed [95% CI], seeds positive)
+-- Local only: no DP lr0.025 63.9+-1.2/45.8+-1.6 (n=3) | clip only lr0.8 64.3+-0.6/45.4+-1.3 (n=3) | eps 2 lr0.1 56.3+-0.5/36.8+-2.1 (n=3)
+   clipping cost mean -0.3 [-3.2,+2.6] 1/3 worst10 +0.4 [-5.7,+6.5] 1/3 || noise cost mean +8.0 [+6.9,+9.0] 3/3 worst10 +8.6 [+0.3,+16.8] 3/3 || total mean +7.7 [+5.7,+9.6] 3/3 worst10 +9.0 [+2.3,+15.7] 3/3
+-- FedPer S5: no DP lr0.025 65.0+-0.5/50.6+-1.5 (n=3) | clip only lr0.8 63.5+-0.3/49.0+-1.4 (n=3) | eps 2 lr0.2 55.6+-0.6/35.5+-2.2 (n=3)
+   clipping cost mean +1.4 [+0.1,+2.8] 3/3 worst10 +1.6 [+0.3,+2.9] 3/3 || noise cost mean +7.9 [+6.9,+8.9] 3/3 worst10 +13.5 [+10.4,+16.6] 3/3 || total mean +9.4 [+8.6,+10.2] 3/3 worst10 +15.1 [+10.9,+19.3] 3/3
+-- DP-FedAvg S1: no DP lr0.025 51.1+-0.8/40.3+-5.0 (n=3) | clip only lr0.8 49.4+-0.8/36.9+-4.5 (n=3) | eps 2 lr0.4 38.8+-1.4/28.1+-2.7 (n=3)
+   clipping cost mean +1.7 [+0.3,+3.0] 3/3 worst10 +3.4 [-19.0,+25.8] 2/3 || noise cost mean +10.6 [+7.9,+13.3] 3/3 worst10 +8.8 [+0.6,+17.0] 3/3 || total mean +12.3 [+8.2,+16.3] 3/3 worst10 +12.2 [-6.8,+31.2] 3/3
+-- Fine-tuning S1 (share 10%): no DP lr0.05 62.7+-1.3/41.2+-6.8 (n=3) | clip only lr0.8 61.1+-1.2/43.2+-4.0 (n=3) | eps 2 lr0.1 54.2+-0.2/38.5+-0.0 (n=3)
+   clipping cost mean +1.5 [+0.2,+2.9] 3/3 worst10 -2.1 [-9.5,+5.4] 1/3 || noise cost mean +6.9 [+3.4,+10.5] 3/3 worst10 +4.7 [-5.4,+14.8] 3/3 || total mean +8.5 [+4.8,+12.2] 3/3 worst10 +2.7 [-14.4,+19.7] 1/3
+-- minus local-only training under the same condition (both at their own best rates), paired by seed
+   FedPer S5                   no DP: mean +1.0 [-1.8,+3.9] 2/3 worst10 +4.8 [+3.0,+6.6] 3/3 || clip only: mean -0.7 [-2.2,+0.8] 0/3 worst10 +3.6 [-0.0,+7.2] 3/3 || eps 2: mean -0.7 [-0.9,-0.5] 0/3 worst10 -1.3 [-12.0,+9.3] 1/3
+   DP-FedAvg S1                no DP: mean -12.8 [-14.1,-11.6] 0/3 worst10 -5.5 [-14.1,+3.1] 0/3 || clip only: mean -14.8 [-15.5,-14.2] 0/3 worst10 -8.5 [-21.6,+4.6] 0/3 || eps 2: mean -17.4 [-21.0,-13.9] 0/3 worst10 -8.7 [-16.7,-0.8] 0/3
+   Fine-tuning S1 (share 10%)  no DP: mean -1.3 [-5.5,+3.0] 1/3 worst10 -4.6 [-24.7,+15.5] 1/3 || clip only: mean -3.1 [-4.7,-1.5] 0/3 worst10 -2.1 [-14.3,+10.0] 1/3 || eps 2: mean -2.1 [-3.9,-0.2] 0/3 worst10 +1.7 [-3.5,+6.9] 3/3
+
+== O. Learning-rate check at eps 8 and 0.5 (seed 0; per rate: test mean/worst10 and val mean; pick = highest val mean; ACSIncome at delta 1e-6) ==
+cifar10   Local only   eps 8   lr0.05: 58.2/42.2 (val 57.80)  lr0.1: 59.2/43.8 (val 58.83)  lr0.2: 59.7/44.3 (val 59.01)  lr0.4: 59.1/41.4 (val 58.91) => pick lr0.2, val lead 0.1013
+cifar10   Local only   eps 0.5 lr0.025: 50.0/32.9 (val 49.87)  lr0.05: 50.4/28.2 (val 50.64)  lr0.1: 49.4/20.8 (val 49.26)  lr0.2: 48.6/18.1 (val 48.53) => pick lr0.05, val lead 0.7691
+cifar10   FedPer       eps 8   lr0.1: 58.3/44.6 (val 58.32)  lr0.2: 60.7/45.1 (val 59.65)  lr0.4: 61.4/44.1 (val 60.10)  lr0.8: 61.2/43.4 (val 59.90) => pick lr0.4, val lead 0.1986
+cifar10   FedPer       eps 0.5 lr0.05: 49.6/24.2 (val 49.12)  lr0.1: 50.3/31.8 (val 49.91)  lr0.2: 48.3/26.6 (val 47.44)  lr0.4: 46.7/22.9 (val 46.03) => pick lr0.1, val lead 0.7882
+cifar10   Fine-tuning  eps 8   lr0.05: 58.1/40.8 (val 57.24)  lr0.1: 58.4/37.7 (val 58.02)  lr0.2: 58.8/39.4 (val 58.28)  lr0.4: 58.3/35.8 (val 57.83) => pick lr0.2, val lead 0.2527
+cifar10   Fine-tuning  eps 0.5 lr0.025: 49.8/29.0 (val 49.96)  lr0.05: 50.2/27.1 (val 50.49)  lr0.1: 49.8/19.7 (val 50.07)  lr0.2: 48.4/19.0 (val 48.99) => pick lr0.05, val lead 0.4244
+cifar10   MR-MTL       eps 8   lr0.05: 58.2/42.2 (val 57.87)  lr0.1: 59.2/43.6 (val 58.94)  lr0.2: 59.5/44.1 (val 59.01)  lr0.4: 58.9/40.8 (val 58.36) => pick lr0.2, val lead 0.0715
+cifar10   MR-MTL       eps 0.5 lr0.025: 50.1/32.9 (val 49.85)  lr0.05: 50.5/29.2 (val 50.60)  lr0.1: 49.3/20.1 (val 49.13)  lr0.2: 48.3/18.7 (val 48.48) => pick lr0.05, val lead 0.7482
+cifar10   DP-FedAvg    eps 8   lr0.2: 41.4/31.5 (val 42.17)  lr0.4: 45.5/32.3 (val 44.58)  lr0.8: 45.2/35.1 (val 44.83)  lr1.6: 43.2/21.4 (val 42.57) => pick lr0.8, val lead 0.2433
+cifar10   DP-FedAvg    eps 0.5 lr0.1: 29.2/16.2 (val 28.07)  lr0.2: 29.5/16.4 (val 28.22)  lr0.4: 29.4/20.6 (val 27.86)  lr0.8: 22.4/9.4 (val 21.80) => pick lr0.2, val lead 0.1514
+acsincome Local only   eps 8   lr0.8: 79.4/76.3 (val 79.37)  lr1.6: 79.8/75.2 (val 79.78)  lr3.2: 79.6/73.9 (val 79.64) => pick lr1.6, val lead 0.1385
+acsincome Local only   eps 0.5 lr0.1: 76.7/73.2 (val 76.69)  lr0.2: 77.8/74.3 (val 77.89)  lr0.4: 78.0/73.0 (val 78.02)  lr0.8: 77.6/68.4 (val 77.69)  lr1.6: 76.8/65.2 (val 76.94)  lr3.2: 75.1/62.0 (val 75.28) => pick lr0.4, val lead 0.1265
+acsincome FedPer       eps 8   lr3.2: 79.8/76.3 (val 79.77)  lr6.4: 79.9/76.9 (val 79.97)  lr12.8: 79.8/76.7 (val 79.60) => pick lr6.4, val lead 0.1962
+acsincome FedPer       eps 0.5 lr0.4: 78.2/75.1 (val 78.14)  lr0.8: 78.8/75.6 (val 78.78)  lr1.6: 79.1/74.5 (val 79.17)  lr3.2: 78.9/71.4 (val 79.00)  lr6.4: 77.6/60.0 (val 77.80)  lr12.8: 77.8/69.5 (val 77.67) => pick lr1.6, val lead 0.1658
+acsincome Fine-tuning  eps 8   lr0.8: 79.3/76.1 (val 79.30)  lr1.6: 79.9/76.4 (val 79.93)  lr3.2: 79.9/76.0 (val 79.82)  lr6.4: 79.6/74.5 (val 79.47)  lr12.8: 77.1/68.4 (val 76.97) => pick lr1.6, val lead 0.1154
+acsincome Fine-tuning  eps 0.5 lr0.4: 78.3/74.7 (val 78.19)  lr0.8: 78.7/73.2 (val 78.63)  lr1.6: 78.0/67.0 (val 78.03)  lr3.2: 76.5/62.3 (val 76.65)  lr6.4: 74.5/56.6 (val 74.61)  lr12.8: 73.1/56.9 (val 73.09) => pick lr0.8, val lead 0.4389
+acsincome MR-MTL       eps 8   lr0.8: 79.3/76.2 (val 79.28)  lr1.6: 79.9/76.4 (val 79.84)  lr3.2: 79.4/73.8 (val 79.29) => pick lr1.6, val lead 0.5490
+acsincome MR-MTL       eps 0.5 lr0.4: 78.2/74.0 (val 78.20)  lr0.8: 78.3/71.5 (val 78.29)  lr1.6: 77.9/67.8 (val 77.94)  lr3.2: 76.8/64.1 (val 77.02) => pick lr0.8, val lead 0.0948
+acsincome IFCA         eps 8   lr1.6: 79.7/76.3 (val 79.79)  lr3.2: 80.0/76.4 (val 80.03)  lr6.4: 79.7/76.3 (val 79.69) => pick lr3.2, val lead 0.2467
+acsincome IFCA         eps 0.5 lr1.6: 79.3/75.7 (val 79.21)  lr3.2: 79.5/75.6 (val 79.72)  lr6.4: 79.5/75.4 (val 79.48) => pick lr3.2, val lead 0.2414
+acsincome DP-FedAvg    eps 8   lr0.8: 78.3/75.0 (val 78.38)  lr1.6: 79.1/75.5 (val 79.21)  lr3.2: 79.4/76.1 (val 79.50)  lr6.4: 79.5/76.3 (val 79.49)  lr12.8: 78.9/75.5 (val 78.94) => pick lr3.2, val lead 0.0087
+acsincome DP-FedAvg    eps 0.5 lr0.4: 77.4/74.3 (val 77.50)  lr0.8: 78.3/74.9 (val 78.34)  lr1.6: 79.0/75.5 (val 79.05)  lr3.2: 79.2/75.6 (val 79.17)  lr6.4: 79.2/76.0 (val 79.22)  lr12.8: 78.5/75.0 (val 78.46) => pick lr6.4, val lead 0.0530
+acsincome Per-FedAvg   eps 8   (1.6,3.2): 79.8/76.2 (val 79.80)  (3.2,6.4): 79.9/76.1 (val 79.99)  (6.4,12.8): 79.4/75.4 (val 79.48) => pick (3.2,6.4), val lead 0.1887
+acsincome Per-FedAvg   eps 0.5 (0.2,0.4): 77.5/74.4 (val 77.44)  (0.4,0.8): 78.2/75.0 (val 78.20)  (0.8,1.6): 78.9/75.2 (val 78.96)  (1.6,3.2): 78.8/72.7 (val 78.96)  (3.2,6.4): 77.7/66.4 (val 77.58)  (6.4,12.8): 75.8/56.5 (val 75.83) => pick (0.8,1.6), val lead 0.0004
+-- picked rates at eps 8 / 2 / 0.5 (eps 2: wp1_selection.csv for CIFAR-10, section H for ACSIncome)
+   cifar10   Local only   0.2 / 0.1 / 0.05
+   cifar10   FedPer       0.4 / 0.2 / 0.1
+   cifar10   Fine-tuning  0.2 / 0.1 / 0.05
+   cifar10   MR-MTL       0.2 / 0.1 / 0.05
+   cifar10   DP-FedAvg    0.8 / 0.4 / 0.2
+   acsincome Local only   1.6 / 1.6 / 0.4
+   acsincome FedPer       6.4 / 6.4 / 1.6
+   acsincome Fine-tuning  1.6 / 1.6 / 0.8
+   acsincome MR-MTL       1.6 / 1.6 / 0.8
+   acsincome IFCA         3.2 / 3.2 / 3.2
+   acsincome DP-FedAvg    3.2 / 6.4 / 6.4
+   acsincome Per-FedAvg   (3.2,6.4) / (3.2,6.4) / (0.8,1.6)
