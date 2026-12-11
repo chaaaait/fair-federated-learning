@@ -1219,3 +1219,34 @@ blocks:
       - {method: fedper, lr_local: 3.2, delta: 1.0e-6}
       - {method: mrmtl, lr_local: 0.8, mrmtl_lambda: 0.01, delta: 1.0e-6}
       - {method: perfedavg, perfedavg_alpha: 1.6, perfedavg_beta: 3.2, delta: 1.0e-6}
+
+  # ---- Q48s-v analysed (11 Dec, 15:50; seed 0, validation mean). Every CIFAR-10 step lost: IFCA (k = 20, 0.1; 0.2
+  # ---- scored 52.8 against 53.1) and the per-eps picks of Q49l-n are interior, so those reruns ran at the picks.
+  # ---- ACSIncome eps 0.5: fine-tuning (0.8) and MR-MTL (0.8) are interior. Local (0.4), FedPer (1.6) and Per-FedAvg
+  # ---- ((0.8, 1.6), ahead of (1.6, 3.2) by 0.0004 points) moved one step down again, so their Q49o rows are not the
+  # ---- pick. ACSIncome runs take 1.5 min, so these three get two more steps at once, plus seeds 1-2 at the current
+  # ---- best and at the next step down. The picks still come from the seed-0 runs; one more round only if both
+  # ---- steps win.
+  - name: Q48w           # ACSIncome eps 0.5 (delta 1e-6): two more steps down
+    dataset: acsincome
+    eps: [0.5]
+    seeds: [0]
+    runs:
+      - {method: local, lr_local: 0.2, delta: 1.0e-6}
+      - {method: local, delta: 1.0e-6}                                      # rate 0.1 (ACSIncome default)
+      - {method: fedper, lr_local: 0.8, delta: 1.0e-6}
+      - {method: fedper, lr_local: 0.4, delta: 1.0e-6}
+      - {method: perfedavg, perfedavg_alpha: 0.4, perfedavg_beta: 0.8, delta: 1.0e-6}
+      - {method: perfedavg, perfedavg_alpha: 0.2, perfedavg_beta: 0.4, delta: 1.0e-6}
+
+  - name: Q49p           # B4 at eps 0.5, seeds 0-2: the current best and the next step down for each of the three
+    dataset: acsincome
+    eps: [0.5]
+    seeds: [0, 1, 2]
+    runs:
+      - {method: local, lr_local: 0.4, delta: 1.0e-6}
+      - {method: local, lr_local: 0.2, delta: 1.0e-6}
+      - {method: fedper, lr_local: 1.6, delta: 1.0e-6}
+      - {method: fedper, lr_local: 0.8, delta: 1.0e-6}
+      - {method: perfedavg, perfedavg_alpha: 0.8, perfedavg_beta: 1.6, delta: 1.0e-6}
+      - {method: perfedavg, perfedavg_alpha: 0.4, perfedavg_beta: 0.8, delta: 1.0e-6}
