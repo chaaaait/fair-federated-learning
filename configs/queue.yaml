@@ -1267,3 +1267,14 @@ blocks:
       - {method: fedper, rounds: 160, local_steps: 5, eval_every: 40}                      # FedPer, S = 5
       - {method: mrmtl, mrmtl_lambda: 0.01}                                                # MR-MTL
       - {method: fedavg, rounds: 800, local_steps: 1, eval_every: 100, ft_fraction: 0.25}  # fine-tuning view
+
+  # ---- Q53b (12 Dec, approved by Chaitanya): the IFCA (m = 10, rate 0.05) and Per-FedAvg (20 meta-steps, step sizes
+  # ---- (0.12, 0.2)) tail picks on seeds 0-4, the five seeds of their mean picks (seed 0 exists): 8 new runs, about
+  # ---- 2.2 h. The settings copy the existing seed-0 runs (Q46).
+  - name: Q53b           # tail-selected picks at eps 2, seeds 0-4
+    dataset: cifar10
+    eps: [2]
+    seeds: [0, 1, 2, 3, 4]
+    runs:
+      - {method: ifca, ifca_k: 10}                                                                 # IFCA
+      - {method: perfedavg, perfedavg_meta_steps: 20, perfedavg_alpha: 0.12, perfedavg_beta: 0.2}  # Per-FedAvg
