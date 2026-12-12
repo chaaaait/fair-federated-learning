@@ -438,10 +438,11 @@ def fig_sync(eps0, dataset="cifar10"):
     save(fig, "sync_frequency")
 
 
-def fig_wp3_map():
+def fig_wp3_map(views=(("fedper", "FedPer"), ("finetune", "Fine-tuning"))):
     """WP3: mechanism minus local-only training (mean accuracy, points) over label skew alpha x clients K, main
-    settings, seed 0, partition 42; rows FedPer and fine-tuning, columns no DP / eps 2 / eps 0.5. Diverging colours
-    centred on 0 (green: federation pays); every cell is also labelled with its value; grey = no feasible partition."""
+    settings, seed 0, partition 42; one row per view (default FedPer and fine-tuning; the journal version adds the
+    global model), columns no DP / eps 2 / eps 0.5. Diverging colours centred on 0 (green: federation pays); every
+    cell is also labelled with its value; colours saturate at +-9 pts; grey = no feasible partition."""
     p = RESULTS / "wp3_map.csv"
     if not p.exists():
         return print("  skip wp3 map (run scripts/wp3_map.py)")
@@ -452,7 +453,7 @@ def fig_wp3_map():
         return print("  skip wp3 map (no grid yet)")
     from matplotlib.colors import TwoSlopeNorm
 
-    views = [("fedper", "FedPer"), ("finetune", "Fine-tuning")]
+    views = list(views)
     fig, axes = plt.subplots(len(views), len(epss), figsize=(DBL, 2.35 * len(views)), squeeze=False)
     norm = TwoSlopeNorm(vcenter=0.0, vmin=-9.0, vmax=9.0)
     cmap = plt.get_cmap("PiYG").copy()

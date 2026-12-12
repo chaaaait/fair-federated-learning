@@ -7,6 +7,9 @@ mechanism (results/who_gains_eps2.csv, written by journal_facts.py sections J an
 CIs over seeds; a filled marker means the CI excludes zero. Style, colours and markers come from figures.py, so
 each mechanism keeps its colour across the paper. Identity is carried by the panel titles and marker shapes, not
 by colour (FedPer's green and fine-tuning's orange are hard to tell apart for protan readers).
+
+wp3_map: mechanism minus local-only training over label skew x number of clients (figures.fig_wp3_map), with the
+global model (FedAvg / DP-FedAvg at the main settings) as a third row.
 """
 from __future__ import annotations
 
@@ -65,6 +68,8 @@ def fig_who_gains():
 
 def main():
     fig_who_gains()
+    # WP3 map with the global model as a third row (results/wp3_map.csv; journal_facts.py sections E and P)
+    F.fig_wp3_map(views=(("fedper", "FedPer"), ("finetune", "Fine-tuning"), ("fedavg", "Global model")))
 
 
 if __name__ == "__main__":

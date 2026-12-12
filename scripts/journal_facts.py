@@ -777,6 +777,99 @@ def section_rate_check(picks: dict, lines: list):
             say(f"   {ds:<9} {NAMES[v]:<12} " + " / ".join(rate_str(x, default) if x else "n/a" for x in labs))
 
 
+def section_extras():
+    """P. Numbers for the full paper that the Results draft did not need: run inventory and compute, budget
+    adherence, communication and run time of the tuned picks, client sizes (for the sqrt(K) noise argument), the
+    global model in the WP3 map, and the settings that tail selection (seed-0 validation worst-10%) would pick."""
+    say("\n== P. Paper extras: runs and compute, budget adherence, cost of the tuned picks, client sizes, WP3 global "
+        "model, tail-selected picks ==")
+    files = sorted(RUNS.glob("*.json"))
+    n_ok, secs, by_ds, over = 0, 0.0, {}, []
+    for p in files:
+        r = json.loads(p.read_text(encoding="utf-8"))
+        if r.get("status") != "ok":
+            continue
+        n_ok += 1
+        t = float(r["cost"]["time_total_s"])
+        secs += t
+        ds = r["config"]["dataset"]
+        by_ds[ds] = by_ds.get(ds, 0.0) + t
+        pr = r["privacy"]
+        if pr["private"] and not pr.get("clip_only"):
+            over.append(pr["epsilon_spent"] - pr["epsilon_target"])
+    say(f"run files {len(files)}, finished (status ok) {n_ok}; total run time {secs / 3600:.1f} h ("
+        + ", ".join(f"{k} {v / 3600:.1f} h" for k, v in sorted(by_ds.items())) + ")")
+    say(f"private runs with noise: {len(over)}; epsilon spent minus target: max {max(over):+.5f}, min "
+        f"{min(over):+.5f}; runs above target: {sum(o > 1e-9 for o in over)}")
+
+    say("-- CIFAR-10, eps 2: communication and run time of each pick (seed 0 for communication; time = mean over "
+        "available seeds), main protocol for comparison")
+    picks = cifar_eps2_picks()
+    lam = mrmtl_choice("cifar10", float(defaults("cifar10")["dirichlet_alpha"]), 2.0)
+    main_l = dict(MAIN_LABELS, mrmtl=f"mrmtl-lam{lam:g}")
+    for view in ("local", "fedper", "finetune", "mrmtl", "perfedavg", "ifca", "fedavg"):
+        cells = []
+        for tag, lab in (("tuned", picks[view]), ("main", main_l[view])):
+            r0 = run("cifar10", lab, "2", 0)
+            if r0 is None:
+                cells.append(f"{tag} [{lab}] n/a")
+                continue
+            c = r0["views"][view]["comm"]
+            ts = [rr["cost"]["time_total_s"] for s in range(10) if (rr := run("cifar10", lab, "2", s)) is not None]
+            pr = r0["privacy"]
+            cells.append(f"{tag} [{lab}] rounds {c['rounds']} total {c['total_MB'] / 1000:.2f} GB "
+                         f"({c['MB_per_round']:.1f} MB/round), run time {np.mean(ts) / 60:.1f} min (n={len(ts)}), "
+                         f"sigma {pr['sigma']:.2f}, queries {pr['grad_queries_per_client']} grad + "
+                         f"{pr['loss_queries_per_client']} loss")
+        say(f"   {NAMES[view]:12s} " + " | ".join(cells))
+
+    say("-- noise multiplier sigma of local-only training (800 gradient queries on CIFAR-10, delta 1e-5; 300 on "
+        "ACSIncome, delta 1e-6) by eps")
+    for ds, lab, d in (("cifar10", "local-lr0.1", ""), ("acsincome", "local-lr1.6", "-d1e-06")):
+        cells = []
+        for eps in ("8", "4", "2", "1", "0.5", "0.3"):
+            r0 = run(ds, lab + d, eps, 0) or run(ds, ("local" if ds == "cifar10" else lab) + d, eps, 0)
+            if r0 is not None:
+                cells.append(f"eps {eps}: {r0['privacy']['sigma']:.2f} (q {r0['privacy']['sample_rate']:g})")
+        say(f"   {ds:9s} " + "; ".join(cells))
+
+    say("-- client sizes (training records)")
+    for ds, lab, eps in (("cifar10", "local-lr0.1", "2"), ("acsincome", "local-lr1.6-d1e-06", "2")):
+        r0 = run(ds, lab, eps, 0)
+        n = np.array([c["n_train"] for c in r0["data"]["clients"]], float)
+        p = n / n.sum()
+        say(f"   {ds:9s} K {len(n)}; n_train total {int(n.sum())}, min {int(n.min())}, median {int(np.median(n))}, "
+            f"max {int(n.max())}; p_k {p.min():.4f}..{p.max():.4f}; sqrt(K) {math.sqrt(len(n)):.2f}; "
+            f"sqrt(K)*p_k {math.sqrt(len(n)) * p.min():.3f}..{math.sqrt(len(n)) * p.max():.3f} "
+            f"(noise std of the averaged per-step update relative to the client's own DP-SGD noise, S = 1)")
+
+    say("-- WP3 map, global model (DP-FedAvg, main settings, seed 0, partition 42): mean accuracy minus local-only "
+        "training (pts; rows alpha, columns K)")
+    w = pd.read_csv(RESULTS / "wp3_map.csv")
+    w = w[(w.setting == "main") & (w.partition_seed == 42)]
+    for eps in (math.inf, 2.0, 0.5):
+        g = w[w.eps == eps].pivot_table(index="alpha", columns="K", values="mean_fedavg_minus_local")
+        say(f"   eps {eps:g}\n" + "\n".join("   " + line for line in g.round(1).to_string().splitlines()))
+    a10 = w[w.alpha == 10.0]
+    for eps in (math.inf, 2.0, 0.5):
+        s = a10[a10.eps == eps].sort_values("K")
+        say(f"   alpha 10, eps {eps:g}: global minus FedPer by K " + ", ".join(
+            f"K{int(k)} {g_ - f_:+.1f}" for k, g_, f_ in zip(s.K, s.mean_fedavg_minus_local, s.mean_fedper_minus_local)))
+
+    say("-- tail selection: each mechanism's best seed-0 setting by validation worst-10% (wp1_selection.csv), "
+        "against the mean-selected pick")
+    sel = pd.read_csv(RESULTS / "wp1_selection.csv")
+    for view, g in sel.groupby("view"):
+        tail = g.sort_values("val_worst10", ascending=False).iloc[0]
+        mean_pick = g[g.picked].iloc[0]
+        lab = pick_label(tail)
+        n_seeds = sum(run("cifar10", lab, "2", s) is not None for s in range(10))
+        say(f"   {NAMES.get(view, view):12s} tail pick [{lab}] val {100 * tail.val_mean:.1f}/{100 * tail.val_worst10:.1f} "
+            f"test {100 * tail.test_mean:.1f}/{100 * tail.test_worst10:.1f} (seeds run: {n_seeds}) | mean pick "
+            f"[{pick_label(mean_pick)}] val {100 * mean_pick.val_mean:.1f}/{100 * mean_pick.val_worst10:.1f} "
+            f"| settings {len(g)}")
+
+
 def main():
     section_tuned()
     section_sync()
@@ -798,6 +891,7 @@ def main():
     section_cifar_budgets(picks)
     section_cifar_decomp()
     section_rate_check(picks, rc_lines)
+    section_extras()
     pd.DataFrame(WHO).to_csv(RESULTS / "who_gains_eps2.csv", index=False)
     (RESULTS / "journal_facts.txt").write_text("\n".join(OUT) + "\n", encoding="utf-8")
     print("\n".join(OUT))
