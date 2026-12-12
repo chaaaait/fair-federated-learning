@@ -1278,3 +1278,27 @@ blocks:
     runs:
       - {method: ifca, ifca_k: 10}                                                                 # IFCA
       - {method: perfedavg, perfedavg_meta_steps: 20, perfedavg_alpha: 0.12, perfedavg_beta: 0.2}  # Per-FedAvg
+
+  # ---- Q51 partition check (M7 of the 7 Dec review; queued 12 Dec, approved by Chaitanya). The tuned comparison uses
+  # ---- one partition draw (partition_seed 42) for every seed. These blocks run tuned local-only training and FedPer
+  # ---- at their eps-2 picks and their no-DP picks (tuned on partition 42, not re-tuned) on partition draws 43 and
+  # ---- 44, seeds 0-2: 24 runs, about 2.1 h. The settings copy the partition-42 runs; only partition_seed changes.
+  - name: Q51a           # eps 2: local-only training at 0.1, FedPer S = 1 at 0.2
+    dataset: cifar10
+    eps: [2]
+    seeds: [0, 1, 2]
+    runs:
+      - {method: local, lr_local: 0.1, partition_seed: 43}
+      - {method: fedper, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.2, partition_seed: 43}
+      - {method: local, lr_local: 0.1, partition_seed: 44}
+      - {method: fedper, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.2, partition_seed: 44}
+
+  - name: Q51b           # no DP: local-only training at 0.025, FedPer S = 5 at 0.025
+    dataset: cifar10
+    eps: [inf]
+    seeds: [0, 1, 2]
+    runs:
+      - {method: local, lr_local: 0.025, partition_seed: 43}
+      - {method: fedper, rounds: 160, local_steps: 5, eval_every: 40, lr_local: 0.025, partition_seed: 43}
+      - {method: local, lr_local: 0.025, partition_seed: 44}
+      - {method: fedper, rounds: 160, local_steps: 5, eval_every: 40, lr_local: 0.025, partition_seed: 44}
