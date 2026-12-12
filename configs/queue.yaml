@@ -1250,3 +1250,20 @@ blocks:
       - {method: fedper, lr_local: 0.8, delta: 1.0e-6}
       - {method: perfedavg, perfedavg_alpha: 0.8, perfedavg_beta: 1.6, delta: 1.0e-6}
       - {method: perfedavg, perfedavg_alpha: 0.4, perfedavg_beta: 0.8, delta: 1.0e-6}
+
+  # ---- Tail-selected comparison (queued 12 Dec, approved by Chaitanya). Selected on seed-0 validation worst-10%
+  # ---- instead of the mean (facts P, wp1_selection.csv), six of the seven mechanisms keep a different setting. This
+  # ---- block runs the tail picks of the four mechanisms that tie with local-only training on the mean on the same
+  # ---- ten seeds as their mean picks: local 0.025 and FedPer S5 (seeds 0-2 exist), MR-MTL lambda 0.01 (seeds 0-4
+  # ---- exist) and fine-tuning f 0.25 (seed 0 exists). Existing runs are skipped, so 28 new runs (about 3.5 h).
+  # ---- DP-FedAvg's tail pick is its mean pick. The settings copy the existing runs exactly; the default rate 0.05
+  # ---- is left out so the run labels match.
+  - name: Q53            # tail-selected picks at eps 2, seeds 0-9
+    dataset: cifar10
+    eps: [2]
+    seeds: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+    runs:
+      - {method: local, lr_local: 0.025}                                                   # local-only training
+      - {method: fedper, rounds: 160, local_steps: 5, eval_every: 40}                      # FedPer, S = 5
+      - {method: mrmtl, mrmtl_lambda: 0.01}                                                # MR-MTL
+      - {method: fedavg, rounds: 800, local_steps: 1, eval_every: 100, ft_fraction: 0.25}  # fine-tuning view
