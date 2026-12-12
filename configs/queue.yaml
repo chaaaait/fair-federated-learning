@@ -1302,3 +1302,36 @@ blocks:
       - {method: fedper, rounds: 160, local_steps: 5, eval_every: 40, lr_local: 0.025, partition_seed: 43}
       - {method: local, lr_local: 0.025, partition_seed: 44}
       - {method: fedper, rounds: 160, local_steps: 5, eval_every: 40, lr_local: 0.025, partition_seed: 44}
+
+  # ---- Q54 partition follow-up (13 Dec, approved by Chaitanya: "Yes, queue them"). Q51a found tuned FedPer ahead of
+  # ---- tuned local-only training at eps 2 on partition draws 43 and 44 (mean +1.9 / +1.4, 3/3 seeds each) and level
+  # ---- on draw 42. Q54a: four more draws (45-48) at the eps-2 picks tuned on draw 42, seeds 0-2. Q54b: learning-rate
+  # ---- check on draws 43 and 44 at seed 0 (each method's two neighbouring rates; pick = best validation mean, as in
+  # ---- section O), to see whether validation would keep the draw-42 rates there.
+  - name: Q54a           # eps 2: local-only training at 0.1, FedPer S = 1 at 0.2, partition draws 45-48, seeds 0-2
+    dataset: cifar10
+    eps: [2]
+    seeds: [0, 1, 2]
+    runs:
+      - {method: local, lr_local: 0.1, partition_seed: 45}
+      - {method: fedper, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.2, partition_seed: 45}
+      - {method: local, lr_local: 0.1, partition_seed: 46}
+      - {method: fedper, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.2, partition_seed: 46}
+      - {method: local, lr_local: 0.1, partition_seed: 47}
+      - {method: fedper, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.2, partition_seed: 47}
+      - {method: local, lr_local: 0.1, partition_seed: 48}
+      - {method: fedper, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.2, partition_seed: 48}
+
+  - name: Q54b           # rate check, eps 2, seed 0, draws 43-44: local-only at 0.05 / 0.2, FedPer S = 1 at 0.1 / 0.4
+    dataset: cifar10
+    eps: [2]
+    seeds: [0]
+    runs:
+      - {method: local, partition_seed: 43}       # 0.05 = default rate (label omits it)
+      - {method: local, lr_local: 0.2, partition_seed: 43}
+      - {method: fedper, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.1, partition_seed: 43}
+      - {method: fedper, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.4, partition_seed: 43}
+      - {method: local, partition_seed: 44}
+      - {method: local, lr_local: 0.2, partition_seed: 44}
+      - {method: fedper, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.1, partition_seed: 44}
+      - {method: fedper, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.4, partition_seed: 44}
