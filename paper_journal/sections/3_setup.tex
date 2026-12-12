@@ -35,9 +35,9 @@ where $\rho_{\mathrm{SG}}$ is the Rényi divergence of one subsampled Gaussian s
 and find by bisection the smallest $\sigma$ for which $\eps$ does not exceed the target. Every client takes the same
 number of steps, so every client spends the same $(\eps,\delta)$, and because the calibration counts every query a
 mechanism makes, so does every mechanism. We use $\delta=10^{-5}$ on CIFAR-10 and $\delta=10^{-6}$ on ACSIncome, in
-both cases below one over the number of training records of the largest client. Across all 866 private runs with
+both cases below one over the number of training records of the largest client. Across all 902 private runs with
 noise, the spent $\eps$ never exceeded its target and was at most 0.0012 below it.
-% facts P (866 runs, max overshoot 0, min -0.00122)
+% facts P (902 runs, max overshoot 0, min -0.00122)
 
 Training records are protected; validation records are not. We choose hyperparameters on validation data and, as
 \tcite{Liu et al.}{liu2022privacy} do, do not charge this choice to the budget; its cost could be bounded with the

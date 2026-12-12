@@ -51,7 +51,8 @@ run. First, settings must be re-tuned per budget: on ACSIncome with 51 state cli
 rates tuned at $\eps=2$ produce a 17.2-point spread in worst-10\% accuracy between mechanisms, which shrinks to 3.6
 points after re-tuning. Second, at tuned learning rates the cost of DP is the noise (6.9 to 10.6 points), not
 clipping (at most 1.7), although clipping looks dominant at a fixed rate. Third, federation moves accuracy between
-clients without raising the weakest, and neither client size nor label mix predicts who gains. With near-balanced
+clients without raising the weakest, even when settings are selected for them, and neither client size nor label
+mix predicts who gains. With near-balanced
 labels a single global model beats local-only training, and on the large ACSIncome silos DP at $\eps=2$ costs at
 most 0.6 points. A likelihood-ratio membership-inference attack finds no leakage at $\eps\le8$.
 \end{abstract}

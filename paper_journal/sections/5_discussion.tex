@@ -1,5 +1,5 @@
 % Sections 5-7. Numbers: facts K, J (CIFAR-10 tuned and first-round), L (ACSIncome), M (budgets), N (decomposition),
-% B (fixed-rate sync sweep), P (communication, sqrt(K) p_k, WP3 global model, tail picks).
+% B (fixed-rate sync sweep), P (communication, sqrt(K) p_k, WP3 global model, tail picks), Q (tail-selected comparison).
 \section{Discussion}
 \label{sec:discussion}
 
@@ -77,14 +77,18 @@ same (0.960) for the four mechanisms that tie on the mean, and under FedPer the 
 small ones nor those with unusual label mixes. Personalisation also leaves the gap between the sexes on ACSIncome
 unchanged (18.5\pts\ for local-only training, 18.6 to 20.5\pts\ for the federated mechanisms).
 
-Two observations soften this result. First, the per-client gains are stable: the clients that gain under FedPer at
+Two observations qualify this result. First, the per-client gains are stable: the clients that gain under FedPer at
 the final setting largely gained at the first-round setting as well (rank correlation 0.70). A silo can therefore
 estimate on its own validation data whether federating helps it, and a federation that lets each silo choose
 between its local model and the federated one would serve its weakest silos at least as well as local-only
-training. Second, the selection rule matters. The first-round FedPer setting raised the weakest clients by 2.0\pts\
-(CI 0.1 to 3.9) at a cost to the largest ($-1.9$\pts), and selecting on worst-10\% validation accuracy instead of
-the mean would pick a different setting for six of the seven mechanisms (Appendix~\ref{app:tuning}). We selected on
-the mean, as is standard, and have not run the tail-selected settings on enough seeds to compare them.
+training. Second, some settings do favour the weakest clients: the first-round FedPer setting raised them by
+2.0\pts\ (CI 0.1 to 3.9) at a cost to the largest ($-1.9$\pts). Selecting on worst-10\% validation accuracy does not
+find such settings reliably, though. It picks a different setting for six of the seven mechanisms, but on the
+reported seeds none of these beats local-only training's mean-selected setting on the weakest clients (FedPer comes
+closest, $+0.7$\pts, CI $-0.9$ to 2.3), and every one costs mean accuracy (Appendix~\ref{app:tail}). Under the
+same rule FedPer does beat local-only training on the weakest clients, by 1.9\pts\ (CI 1.0 to 2.9), but only because
+the rule costs local-only training more. With 20 clients, worst-10\% accuracy averages two clients, so one seed's
+validation value is a noisy guide.
 
 \subsection{Lessons for comparisons under DP}
 \label{sec:disc-lessons}
@@ -114,7 +118,9 @@ training), as expected for a small network trained end to end with DP on 540 to 
 noise and signal and may favour sharing.
 
 \paragraph{Tuning.} Settings were chosen on the validation data of seed~0, which is also one of the reported seeds;
-leaving it out changes no conclusion (Section~\ref{sec:tuned}). The clipping norm ($C=1$) and the sampling rate
+leaving it out changes no conclusion (Section~\ref{sec:tuned}). Settings were selected on mean validation accuracy;
+selecting on worst-10\% validation accuracy instead changes no conclusion either (Appendix~\ref{app:tail}). The
+clipping norm ($C=1$) and the sampling rate
 ($q=0.03$) were fixed, and we did not use adaptive clipping \pcite{andrew2021adaptive}. At $\eps=8$ and 0.5 only the
 learning rate was re-tuned, and on ACSIncome IFCA's number of clusters and the fine-tuning share stayed at the main
 protocol. The privacy cost of tuning is not accounted for \pcite{papernot2022hyperparameter}.
@@ -143,5 +149,5 @@ when silos are large, DP costs little. Comparisons under DP are fragile: re-tuni
 17.2-point spread in the weakest states' accuracy to 3.6\pts), tuning the local baseline, and decomposing the cost
 of DP at tuned rates (noise 6.9 to 10.6\pts, clipping at most 1.7) each changed a conclusion we would otherwise have
 drawn. Future work should test secure aggregation with distributed noise, which could give per-silo DP the noise of
-central DP; selection rules that target the weakest clients; tighter audits of tuned models; and natural cross-silo
+central DP; less noisy ways to select settings for the weakest clients; tighter audits of tuned models; and natural cross-silo
 datasets.

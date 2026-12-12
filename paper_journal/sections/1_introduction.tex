@@ -51,7 +51,8 @@ condition at its own best rate, clipping costs at most 1.7\pts\ and the noise 6.
 clipping looks like the main cost, because clipping shrinks the step.
 \item \textbf{Federation moves accuracy between clients, but does not raise the weakest} (Section~\ref{sec:who}).
 Under FedPer, 6 of the 20 clients gain and 3 lose (per-client confidence intervals that exclude zero), but neither a
-client's size nor its label mix predicts who gains, and at settings selected for mean accuracy no mechanism improves the weakest clients.
+client's size nor its label mix predicts who gains, and no mechanism improves the weakest clients over tuned
+local-only training, even when its settings are selected for them (Appendix~\ref{app:tail}).
 \item \textbf{Whether federation pays depends on the data} (Sections~\ref{sec:wp3} and~\ref{sec:acs}). With
 near-balanced labels, a single global model beats local-only training at $\eps=2$ for every number of clients we
 tried. On ACSIncome, where states hold thousands to hundreds of thousands of records, DP at $\eps=2$ costs at most

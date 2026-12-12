@@ -1,6 +1,7 @@
 % Appendices. Numbers: Appendices A-C reuse the checked main-protocol tables and text of the course paper
 % (paper_build/journal/content.txt, results/summary_table.csv etc.); D = facts F, H, O, P and results/wp1_selection.csv;
-% E = facts I, P and the run files (query counts checked over all 1,271 runs); F = facts P and env.txt.
+% E = facts P and Q (tail-selected comparison, Q53/Q53b); F = facts I, P and the run files (query counts checked
+% over all 1,307 runs); G = facts P and env.txt.
 
 \section{The untuned main protocol}
 \label{app:main}
@@ -365,13 +366,70 @@ Per-FedAvg  & (0.03,0.05)--(0.8,1.6) & (0.4,0.8) & (0.03,0.05)--(6.4,12.8) & (3.
 \end{tabular}
 \end{table}
 
-\paragraph{Selecting for the tail.} Had each mechanism been selected on worst-10\% instead of mean validation
-accuracy (seed~0), six of the seven would have kept a different setting: FedPer $S=5$, $\eta=0.05$ (validation
+\clearpage
+\section{Selecting settings for the weakest clients}
+\label{app:tail}
+
+Had each mechanism been selected on worst-10\% instead of mean validation
+accuracy (seed~0), six of the seven would have kept a setting other than the one in Table~\ref{tab:grid}: FedPer $S=5$, $\eta=0.05$ (validation
 worst-10\% 38.0\% against 31.0\% for the kept setting); fine-tuning $\eta=0.05$, $f=0.25$ (35.7\% against 35.4\%);
 IFCA $m=10$, $\eta=0.05$ (32.0\% against 30.1\%); local-only training $\eta=0.025$ (36.2\% against 33.1\%); MR-MTL
 $\lambda=0.01$, $\eta=0.05$ (35.3\% against 33.3\%); and Per-FedAvg $(\eta_1,\eta_2)=(0.12,0.2)$ (35.6\% against
-35.2\%). DP-FedAvg's pick is the same under both rules. These settings have not been run on enough seeds for a
-comparison.
+35.2\%). DP-FedAvg's pick is the same under both rules. We ran these settings on the seeds of the mean-selected
+settings: ten for local-only training, FedPer, fine-tuning and MR-MTL, and five for IFCA and Per-FedAvg
+(Table~\ref{tab:tailsel}).
+% facts Q (tail-selected comparison, Q53/Q53b) and P (tail picks)
+
+\begin{table}[h]
+\centering\small
+\caption{Settings selected on worst-10\% instead of mean validation accuracy (seed~0) at $\eps=2$ on CIFAR-10. Test
+accuracy (mean $\pm$ SD over seeds) of the tail-selected setting, and its differences paired by seed (mean
+difference [95\% CI], pts) from the mechanism's own mean-selected setting (Table~\ref{tab:tuned}) and from
+local-only training selected by either rule.}
+\label{tab:tailsel}
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{\begin{tabular}{lclcccc}
+\toprule
+ & & & & \multicolumn{3}{c}{Tail-selected setting minus \ldots} \\
+\cmidrule(lr){5-7}
+Mechanism (tail-selected setting) & Seeds & Measure & Tail-selected & own mean pick & local-only, tail pick & local-only, mean pick \\
+\midrule
+DP-FedAvg (global)                 & 5  & Mean       & $37.8 \pm 1.9$ & (same setting)              & $-16.7$ [$-19.0$, $-14.5$] & $-18.3$ [$-20.5$, $-16.1$] \\
+\quad $S=1$, $\eta=0.4$            &    & Worst-10\% & $26.2 \pm 3.3$ &                             & $-11.5$ [$-14.8$, $-8.2$]  & $-11.1$ [$-15.9$, $-6.2$] \\
+\addlinespace
+Fine-tuning                        & 10 & Mean       & $54.0 \pm 0.6$ & $-1.7$ [$-2.1$, $-1.4$]     & $-0.3$ [$-0.6$, $+0.0$]    & $-2.1$ [$-2.4$, $-1.8$] \\
+\quad $S=1$, $f=0.25$, $\eta=0.05$ &    & Worst-10\% & $37.4 \pm 1.2$ & $-0.8$ [$-1.7$, $+0.2$]     & $+0.6$ [$-0.5$, $+1.7$]    & $-0.6$ [$-1.9$, $+0.7$] \\
+\addlinespace
+Local only                         & 10 & Mean       & $54.3 \pm 0.7$ & $-1.9$ [$-2.2$, $-1.5$]     & (reference)                & $-1.9$ [$-2.2$, $-1.5$] \\
+\quad $\eta=0.025$                 &    & Worst-10\% & $36.8 \pm 1.9$ & $-1.2$ [$-3.0$, $+0.5$]     &                            & $-1.2$ [$-3.0$, $+0.5$] \\
+\addlinespace
+Per-FedAvg                         & 5  & Mean       & $53.1 \pm 1.2$ & $-0.2$ [$-0.7$, $+0.3$]     & $-1.5$ [$-2.5$, $-0.5$]    & $-3.1$ [$-4.4$, $-1.8$] \\
+\quad ms 20, $(0.12,0.2)$          &    & Worst-10\% & $33.0 \pm 6.6$ & $-2.1$ [$-6.9$, $+2.8$]     & $-4.7$ [$-12.1$, $+2.7$]   & $-4.3$ [$-13.2$, $+4.7$] \\
+\addlinespace
+Clustered (IFCA)                   & 5  & Mean       & $52.5 \pm 1.3$ & $-1.1$ [$-2.7$, $+0.5$]     & $-2.1$ [$-3.3$, $-0.9$]    & $-3.7$ [$-4.8$, $-2.5$] \\
+\quad $m=10$, $\eta=0.05$          &    & Worst-10\% & $30.7 \pm 6.9$ & $-3.9$ [$-13.3$, $+5.6$]    & $-7.0$ [$-15.2$, $+1.3$]   & $-6.5$ [$-14.3$, $+1.2$] \\
+\addlinespace
+FedPer                             & 10 & Mean       & $54.0 \pm 0.6$ & $-2.2$ [$-2.5$, $-1.9$]     & $-0.3$ [$-0.6$, $-0.1$]    & $-2.2$ [$-2.6$, $-1.8$] \\
+\quad $S=5$, $\eta=0.05$           &    & Worst-10\% & $38.7 \pm 1.2$ & $+0.9$ [$-0.6$, $+2.3$]     & $+1.9$ [$+1.0$, $+2.9$]    & $+0.7$ [$-0.9$, $+2.3$] \\
+\addlinespace
+MR-MTL                             & 10 & Mean       & $55.5 \pm 0.6$ & $-0.7$ [$-1.0$, $-0.4$]     & $+1.1$ [$+0.8$, $+1.4$]    & $-0.7$ [$-1.0$, $-0.4$] \\
+\quad $\lambda=0.01$, $\eta=0.05$  &    & Worst-10\% & $37.5 \pm 1.5$ & $-0.5$ [$-1.6$, $+0.6$]     & $+0.8$ [$-0.4$, $+1.9$]    & $-0.5$ [$-1.6$, $+0.7$] \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Selecting on the tail does not buy a tail gain. Against its own mean-selected setting, no mechanism's tail-selected
+setting raises test worst-10\% accuracy beyond noise (FedPer comes closest, $+0.9$\pts, CI $-0.6$ to 2.3), and four
+lose mean accuracy with CIs that exclude zero (FedPer 2.2, local-only training 1.9, fine-tuning 1.7 and MR-MTL
+0.7\pts). Against local-only training's mean-selected setting, the reference of Section~\ref{sec:tuned}, no
+tail-selected mechanism is ahead on worst-10\% accuracy (FedPer: $+0.7$\pts, CI $-0.9$ to 2.3), and every one is
+behind on the mean. Under the same rule, FedPer's tail-selected setting does beat local-only training's on the worst
+10\% ($+1.9$\pts, CI 1.0 to 2.9, ahead in 9 of 10 seeds; Holm-adjusted $p=0.019$ over 18 comparisons; seeds 1--9
+alone: $+2.1$\pts, CI 1.2 to 3.1) and the worst 25\% ($+1.0$\pts, CI 0.5 to 1.6), at 0.3\pts\ of mean accuracy (CI
+0.1 to 0.6), and MR-MTL's leads on the mean by 1.1\pts\ (CI 0.8 to 1.4). These leads arise because the rule costs
+local-only training more: its tail-selected rate (0.025) falls below its mean-selected rate (0.1) by 1.9, 1.2 and
+1.4\pts\ on the mean, the worst 10\% and the worst 25\%. With 20 clients, worst-10\% accuracy is the mean of the two
+weakest clients, so a single seed's validation value is a noisy criterion.
 
 \section{Implementation checks and accounting}
 \label{app:checks}
@@ -382,10 +440,10 @@ comparison.
 Opacus' Rényi-DP accountant, and $\sigma$ is calibrated by bisection on Equation~\ref{eq:rdp}; unit tests check that
 the calibrated $\sigma$ meets the target and that loss reports raise it.
 
-\paragraph{Query counting.} Every run records how many gradient and loss queries each client answered. In all 1{,}271
-runs every client answered the same number of queries. In 942 runs this number equals the schedule used to calibrate
-$\sigma$; in the other 329, which are DP-FedAvg runs that also produce the fine-tuned models, the extra queries are
-exactly the fine-tuning branch, so each deployed model uses the calibrated number of private steps. Across the 866
+\paragraph{Query counting.} Every run records how many gradient and loss queries each client answered. In all 1{,}307
+runs every client answered the same number of queries. In 969 runs this number equals the schedule used to calibrate
+$\sigma$; in the other 338, which are DP-FedAvg runs that also produce the fine-tuned models, the extra queries are
+exactly the fine-tuning branch, so each deployed model uses the calibrated number of private steps. Across the 902
 private runs with noise, the spent $\eps$ never exceeded its target and was at most 0.0012 below it.
 
 \paragraph{Other checks.} MR-MTL with $\lambda=0$ reproduces local-only training exactly; the clipping-only control
@@ -425,8 +483,8 @@ ACSIncome & Local only, main                       & 0.45 (0.11--0.61) & 1.9 (1.
 \section{Compute and reproducibility}
 \label{app:compute}
 
-All 1{,}271 runs finished. Together they took 123.4 hours on one laptop GPU (NVIDIA GeForce GTX 1650, 4\,GB) under
-Windows: 114.2 hours for CIFAR-10, 8.8 hours for ACSIncome and 0.4 hours for Adult. A tuned CIFAR-10 run took 6.4
+All 1{,}307 runs finished. Together they took 129.1 hours on one laptop GPU (NVIDIA GeForce GTX 1650, 4\,GB) under
+Windows: 120.0 hours for CIFAR-10, 8.8 hours for ACSIncome and 0.4 hours for Adult. A tuned CIFAR-10 run took 6.4
 to 14.0 minutes on average, except IFCA with 20 clusters (33.0 minutes). The software is Python 3.12.10, PyTorch
 2.11.0 (CUDA 12.8), Opacus 1.6.0, NumPy 2.5.2, SciPy 1.18.1 and pandas 3.0.6. Each run writes one file with its
 configuration, privacy accounting (target and spent $\eps$, $\sigma$, scheduled and observed queries) and per-client

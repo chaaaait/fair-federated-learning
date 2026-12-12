@@ -424,9 +424,12 @@ def jain_index(a) -> float:
     return float(a.sum() ** 2 / (len(a) * (a ** 2).sum()))
 
 
-def section_tuned_family(title: str, picks: dict, seeds=range(10), tag: str | None = None, main: dict | None = None):
+def section_tuned_family(title: str, picks: dict, seeds=range(10), tag: str | None = None, main: dict | None = None,
+                         main_seeds=range(5)):
     """Tuned comparison at `picks` ({view: label}, eps 2): every seed available, mean / worst-10% / worst-25% of
-    client test accuracy and Jain's index, the tuning gain over the main protocol (`main`: {view: label}), paired
+    client test accuracy and Jain's index, the tuning gain over the main protocol (`main`: {view: label}; the main
+    protocol is the five-seed experiment, seeds 0-4: Q53 later ran its MR-MTL setting, lambda 0.01, on seeds 5-9 as
+    a tail pick, and section Q uses those runs), paired
     against local-only training by seed (all seeds and seeds >= 1, i.e. without the tuning seed), Holm-adjusted
     p-values over the family, and who gains: per-client differences by client size, per-client 95% CIs over seeds,
     rank correlations with size and label mix. `tag` saves the per-client gains."""
@@ -445,7 +448,7 @@ def section_tuned_family(title: str, picks: dict, seeds=range(10), tag: str | No
         say(f"{NAMES[v]:<12} [{lab}] seeds {sorted(A[v])}: mean {np.mean(m):.1f}{sd(m)} | worst10 {np.mean(w10):.1f}"
             f"{sd(w10)} | worst25 {np.mean(w25):.1f}{sd(w25)} | Jain {np.mean(jn):.3f}{sd(jn, 3)}")
         if main and v in main:
-            M = seed_runs("cifar10", main[v], "2", v, seeds)
+            M = seed_runs("cifar10", main[v], "2", v, main_seeds)
             say(f"{'':<12}   main protocol [{main[v]}] {stat_cells(M)} | tuning gain (tuned - main, paired by seed): "
                 f"{diff_cells(A[v], M)}")
     if "local" not in A or not A["local"]:
@@ -890,6 +893,46 @@ def section_extras():
             f"| settings {len(g)}")
 
 
+def tail_picks() -> dict:
+    """Each mechanism's best seed-0 setting by validation worst-10% in results/wp1_selection.csv ({view: run label})."""
+    sel = pd.read_csv(RESULTS / "wp1_selection.csv")
+    return {view: pick_label(g.sort_values("val_worst10", ascending=False).iloc[0]) for view, g in sel.groupby("view")}
+
+
+def section_tail_selected():
+    """Q53/Q53b (12 Dec): every mechanism at its tail pick, on the seeds of its mean pick (ten for local-only training,
+    FedPer, MR-MTL and fine-tuning; five for IFCA, Per-FedAvg and DP-FedAvg, whose tail pick is its mean pick).
+    Compared with local-only training's tail pick (same rule for every mechanism; full family as in section K), with
+    local-only training's mean pick (the baseline of section K), and with each mechanism's own mean pick."""
+    tail, mean = tail_picks(), cifar_eps2_picks()
+    section_tuned_family("Q. Tail-selected comparison (Q53/Q53b): every mechanism at its tail pick (seed-0 validation "
+                         "worst-10%; CIFAR-10, eps 2), against local-only training's tail pick", tail)
+    L = seed_runs("cifar10", mean["local"], "2", "local", range(10))
+    say(f"-- against local-only training's mean pick [{mean['local']}] {stat_cells(L)}, paired by seed "
+        "(mean, worst-10%, worst-25%: difference [95% CI] and seeds ahead)")
+    pv = {}
+    for v, lab in tail.items():
+        T = seed_runs("cifar10", lab, "2", v, range(10))
+        common = sorted(set(T) & set(L))
+        for m in METRIC:
+            if len(common) >= 2:
+                pv[(v, m)] = paired_t([METRIC[m](T[s]) - METRIC[m](L[s]) for s in common])[2]
+        say(f"   {NAMES[v]:<12} tail pick [{lab}] {stat_cells(T)} | minus local's mean pick: {diff_cells(T, L)}")
+    if pv:
+        adj = holm(pv)
+        say("   Holm-adjusted p (family of " + str(len(pv)) + "): " + "; ".join(
+            f"{NAMES[v]} {m} {adj[(v, m)]:.3f}" for (v, m) in sorted(adj, key=lambda k: adj[k])))
+    say("-- each mechanism: tail pick minus its own mean pick, paired by seed (what the selection rule changes)")
+    for v, lab in tail.items():
+        if lab == mean[v]:
+            say(f"   {NAMES[v]:<12} same setting under both rules [{lab}]")
+            continue
+        T = seed_runs("cifar10", lab, "2", v, range(10))
+        M = seed_runs("cifar10", mean[v], "2", v, range(10))
+        say(f"   {NAMES[v]:<12} tail [{lab}] {stat_cells(T)} | mean pick [{mean[v]}] {stat_cells(M)} | "
+            f"tail minus mean pick: {diff_cells(T, M)}")
+
+
 def main():
     section_tuned()
     section_sync()
@@ -912,6 +955,7 @@ def main():
     section_cifar_decomp()
     section_rate_check(picks, rc_lines)
     section_extras()
+    section_tail_selected()
     pd.DataFrame(WHO).to_csv(RESULTS / "who_gains_eps2.csv", index=False)
     (RESULTS / "journal_facts.txt").write_text("\n".join(OUT) + "\n", encoding="utf-8")
     print("\n".join(OUT))
