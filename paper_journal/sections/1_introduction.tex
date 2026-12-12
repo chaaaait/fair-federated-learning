@@ -1,0 +1,71 @@
+% Section 1. Numbers: facts K (tuned comparison), L (ACSIncome), N (decomposition), O (rates), E/P (WP3), C (LiRA).
+\section{Introduction}
+\label{sec:intro}
+
+In cross-silo federated learning (FL), a small number of organisations, such as hospitals, banks or regional
+offices, train models together without pooling their data \pcite{kairouz2021advances}. Keeping the records in their
+silo does not keep them private: shared updates and released models can reveal whether a record was used and even
+reconstruct training examples \pcite{zhu2019deep,carlini2022membership}. A common answer is record-level differential
+privacy (DP) that each silo enforces against everyone else, the server and the other silos included
+\pcite{liu2022privacy,lowy2023private}. Every silo trains with DP-SGD \pcite{abadi2016deep}, so everything it sends,
+and every model built from it, protects each of its records.
+
+This protection costs accuracy. DP-SGD clips every per-example gradient and adds noise, and the loss can fall
+unevenly, hardest on groups that are poorly represented \pcite{bagdasaryan2019differential,esipova2023disparate}.
+Personalisation is the usual remedy: if each silo keeps a model of its own, the shared part can average away noise
+while the personal part fits the silo's own data. Theory and experiments support this hope. Personalisation improves
+privacy--accuracy trade-offs \pcite{bietti2022personalization}; sharing only a representation improves on sharing
+the whole model \pcite{shen2023share}; and in a cross-silo comparison under record-level DP, stronger privacy gave
+silos more reason to federate, with mean-regularised multi-task learning (MR-MTL) a strong choice
+\pcite{liu2022privacy}.
+
+Whether personalisation pays for a given silo, however, depends on details that comparisons rarely hold fixed: the
+partition, the model, how private queries other than gradients are charged and, above all, the hyperparameters.
+The best learning rate of DP-SGD depends on the noise \pcite{ponomareva2023dpfy}, so a mechanism that is tuned at one
+budget and evaluated at another, or not tuned at all, can look worse, or less fair, than it is. And the question a
+silo faces is not only which federated mechanism is best, but whether any of them beats what it can do alone: train
+its own DP model, tuned just as carefully.
+
+We therefore compare seven mechanisms under one protocol: local-only training, DP-FedAvg, fine-tuning, Per-FedAvg
+\pcite{fallah2020personalized}, IFCA \pcite{ghosh2022efficient}, FedPer \pcite{arivazhagan2019federated} and MR-MTL
+\pcite{liu2022privacy}. All share the data partition, the model, the clipping norm, the sampling rate, the number of
+private gradient steps and the accountant, and every access to private data, including the loss reports IFCA uses
+to choose a cluster, is charged to the same record-level budget. Each mechanism is tuned on validation data, every
+search axis is extended until the chosen value is interior or the mechanism has become local-only training, and the
+learning rate is re-tuned at each budget. We use CIFAR-10 with a Dirichlet label split over 20 clients as a
+controlled setting and ACSIncome with its 51 states as natural silos. We report the mean accuracy and the weakest
+clients' accuracy with paired confidence intervals over up to ten seeds, and we audit the released models with a
+likelihood-ratio membership-inference attack \pcite{carlini2022membership}. Our main findings are:
+\begin{enumerate}[leftmargin=*]
+\item \textbf{Under record-level DP with strong label skew, no federated mechanism beats local-only training once
+every mechanism is tuned} (Section~\ref{sec:tuned}). On CIFAR-10 at $\eps=2$, FedPer is level with local-only
+training ($+0.0$\pts, 95\% CI $-0.4$ to 0.4, ten seeds), and so are MR-MTL and fine-tuning, on the mean and on the
+weakest clients; DP-FedAvg, IFCA and Per-FedAvg fall behind. Validation moved every mechanism that has a dial
+leading to local-only training to that end or next to it.
+\item \textbf{Hyperparameters must be re-tuned at each budget} (Sections~\ref{sec:budgets} and~\ref{sec:acs}). On
+CIFAR-10, the best learning rate of every mechanism we re-tuned halves with each fourfold drop in $\eps$. On ACSIncome at $\eps=0.5$,
+the learning rates tuned at $\eps=2$ produce a 17.2-point spread in worst-10\% accuracy between mechanisms; with
+re-tuned rates the spread is 3.6 points. A fairness ranking read at carried-over settings can be an artefact.
+\item \textbf{At tuned learning rates, the cost of DP is the noise, not clipping} (Section~\ref{sec:cost}). With every
+condition at its own best rate, clipping costs at most 1.7\pts\ and the noise 6.9 to 10.6\pts. At a fixed rate,
+clipping looks like the main cost, because clipping shrinks the step.
+\item \textbf{Federation moves accuracy between clients, but does not raise the weakest} (Section~\ref{sec:who}).
+Under FedPer, 6 of the 20 clients gain and 3 lose (per-client confidence intervals that exclude zero), but neither a
+client's size nor its label mix predicts who gains, and at settings selected for mean accuracy no mechanism improves the weakest clients.
+\item \textbf{Whether federation pays depends on the data} (Sections~\ref{sec:wp3} and~\ref{sec:acs}). With
+near-balanced labels, a single global model beats local-only training at $\eps=2$ for every number of clients we
+tried. On ACSIncome, where states hold thousands to hundreds of thousands of records, DP at $\eps=2$ costs at most
+0.6\pts\ and every federated mechanism is level with or slightly ahead of local-only training.
+\item \textbf{At $\eps\le 8$, a likelihood-ratio attack finds no leakage from any mechanism}
+(Section~\ref{sec:lira}); without DP, local-only models leak most.
+\end{enumerate}
+
+For practitioners, the lesson is to compare any federated mechanism with a DP model trained on the silo's own data,
+tuned as carefully, and to tune at the budget that will be deployed. For researchers, our results show how far a
+comparison under DP can move with tuning. A first round of tuning, before the grid edges were closed, suggested that
+FedPer raises the weakest clients; at the final settings this gain is gone (Section~\ref{sec:who}).
+
+Section~\ref{sec:related} reviews related work and Section~\ref{sec:setup} describes the protocol.
+Section~\ref{sec:results} reports the results, Section~\ref{sec:discussion} discusses them,
+Section~\ref{sec:limitations} states the limitations and Section~\ref{sec:conclusion} concludes. The appendices hold
+the untuned protocol, q-FFL, the Adult data, the tuning grids, the implementation checks and the compute.

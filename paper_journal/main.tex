@@ -1,0 +1,80 @@
+% Full journal draft (level 3), template-neutral -- DRAFT 3, 12 Dec 2026 (content first; the venue's template
+% comes later). Build: latexmk -pdf main.tex (MiKTeX; natbib, siunitx, cleveref are not installed, so plain \cite).
+%
+% Moving into a template: copy sections/*.tex, refs.bib and the figures (figures/ and ../paper/figures/), and keep
+% the macros below. For an author-year template (e.g. TMLR with natbib) redefine the two citation macros:
+%   \renewcommand{\pcite}[1]{\citep{#1}}   and   \renewcommand{\tcite}[2]{\citet{#2}}
+%
+% Numbers: every number comes from results/journal_facts.txt (section letter in a comment), results/wp1_selection.csv,
+% results/lira.csv or results/wp3_map.csv; Appendices A-C reuse the approved paper's checked tables (main protocol).
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=2.3cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,booktabs,graphicx,xcolor,caption,subcaption,multirow,array,enumitem}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{figures/}{../paper/figures/}}
+\captionsetup{font=small,labelfont=bf}
+\setlist{itemsep=2pt,topsep=4pt}
+
+\newcommand{\pts}{\,pts}
+\newcommand{\pcite}[1]{\cite{#1}}          % parenthetical citation
+\newcommand{\tcite}[2]{#1~\cite{#2}}       % textual citation: \tcite{Liu et al.}{liu2022privacy}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\adir}{\alpha_{\mathrm{Dir}}}
+\newcommand{\note}[1]{\textcolor{blue!60!black}{\small[\emph{Note for authors:} #1]}}
+
+\title{Does Federation Pay Under Record-Level Differential Privacy?\\[2pt]
+\large A Controlled Study of Personalisation in Cross-Silo Federated Learning\thanks{\emph{Use of generative AI.}
+The authors used Claude (Anthropic), an AI assistant, to help write and test the experiment code and figure scripts,
+to run and aggregate the experiments, to make the figures, and to draft and edit parts of the manuscript. The
+authors designed the study, checked every reported number against the result files, verified all references, and
+take full responsibility for the content.}}
+% Author block: anonymous until the venue is fixed (names, affiliations and ORCIDs are in the approved paper).
+\author{Anonymous authors}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent Personalised federated learning is often proposed as the way to recover the accuracy that differential
+privacy (DP) takes from federated models. We test this in a controlled comparison of seven mechanisms (local-only
+training, DP-FedAvg, fine-tuning, Per-FedAvg, IFCA, FedPer and MR-MTL) that share one data partition, model,
+accountant and record-level budget, with every private query counted. Each mechanism is tuned on validation data,
+every search axis is extended until the chosen value is interior or the mechanism has become local-only training,
+and the learning rate is re-tuned at each budget. On CIFAR-10 with strong label skew (20 clients, $\eps=2$), no
+federated mechanism beats local-only training on mean or tail accuracy (FedPer: $+0.0$ points, 95\% CI $-0.4$ to
+$0.4$, ten seeds), and validation moves every mechanism that can approach local-only training to that end or next to
+it. Three further findings bear on how such comparisons should be
+run. First, settings must be re-tuned per budget: on ACSIncome with 51 state clients at $\eps=0.5$, the learning
+rates tuned at $\eps=2$ produce a 17.2-point spread in worst-10\% accuracy between mechanisms, which shrinks to 3.6
+points after re-tuning. Second, at tuned learning rates the cost of DP is the noise (6.9 to 10.6 points), not
+clipping (at most 1.7), although clipping looks dominant at a fixed rate. Third, federation moves accuracy between
+clients without raising the weakest, and neither client size nor label mix predicts who gains. With near-balanced
+labels a single global model beats local-only training, and on the large ACSIncome silos DP at $\eps=2$ costs at
+most 0.6 points. A likelihood-ratio membership-inference attack finds no leakage at $\eps\le8$.
+\end{abstract}
+
+\input{sections/1_introduction}
+\input{sections/2_related}
+\input{sections/3_setup}
+\input{sections/4_results}
+\input{sections/5_discussion}
+
+\section*{Statements}
+\noindent\textbf{Data and code.} CIFAR-10 and ACSIncome are public and are downloaded by our scripts. The code, the
+result file of every run (one JSON file per run) and the scripts that produce every number, table and figure will be
+released; for review they are provided as an anonymised archive.\\[2pt]
+\textbf{Ethics.} We use only public, de-identified data. ACSIncome contains personal attributes (we use sex as the
+protected attribute); no human participants were recruited and no new personal data were collected.\\[2pt]
+\textbf{Competing interests and funding.} None.
+% Acknowledgements, author contributions and the corresponding author go here once the venue is fixed.
+
+\bibliographystyle{plain}
+\bibliography{refs}
+
+\appendix
+\input{sections/appendix}
+
+\end{document}

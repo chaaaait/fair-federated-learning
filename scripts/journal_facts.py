@@ -785,6 +785,7 @@ def section_extras():
         "model, tail-selected picks ==")
     files = sorted(RUNS.glob("*.json"))
     n_ok, secs, by_ds, over = 0, 0.0, {}, []
+    q_uniform, q_exact, q_ftbranch, q_other = 0, 0, 0, []
     for p in files:
         r = json.loads(p.read_text(encoding="utf-8"))
         if r.get("status") != "ok":
@@ -797,10 +798,29 @@ def section_extras():
         pr = r["privacy"]
         if pr["private"] and not pr.get("clip_only"):
             over.append(pr["epsilon_spent"] - pr["epsilon_target"])
+        # query counting: every client answered the same number of queries, equal to the calibrated schedule, or
+        # (DP-FedAvg runs that also produce the fine-tuned models) the schedule plus exactly the fine-tuning branch
+        obs = pr["observed_queries_per_client"]
+        want = [pr["grad_queries_per_client"], pr["loss_queries_per_client"]]
+        if len(obs) != 1:
+            q_other.append(p.name)
+            continue
+        q_uniform += 1
+        cfg = r["config"]
+        branch = round(float(cfg.get("ft_fraction") or 0) * cfg["rounds"] * cfg["local_steps"])
+        if list(obs[0]) == want:
+            q_exact += 1
+        elif "finetune" in r["views"] and obs[0][1] == want[1] and obs[0][0] - want[0] == branch:
+            q_ftbranch += 1
+        else:
+            q_other.append(p.name)
     say(f"run files {len(files)}, finished (status ok) {n_ok}; total run time {secs / 3600:.1f} h ("
         + ", ".join(f"{k} {v / 3600:.1f} h" for k, v in sorted(by_ds.items())) + ")")
     say(f"private runs with noise: {len(over)}; epsilon spent minus target: max {max(over):+.5f}, min "
         f"{min(over):+.5f}; runs above target: {sum(o > 1e-9 for o in over)}")
+    say(f"query counts: same number for every client in {q_uniform} runs; equal to the calibrated schedule in "
+        f"{q_exact}; schedule plus exactly the fine-tuning branch (DP-FedAvg runs with the fine-tuned view) in "
+        f"{q_ftbranch}; other {len(q_other)}" + (f" {q_other[:5]}" if q_other else ""))
 
     say("-- CIFAR-10, eps 2: communication and run time of each pick (seed 0 for communication; time = mean over "
         "available seeds), main protocol for comparison")

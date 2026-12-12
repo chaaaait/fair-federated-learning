@@ -32,3 +32,5 @@ paper_journal/*.bbl
 paper_journal/*.blg
 paper_journal/*.log
 paper_journal/*.out
+paper_journal/*.fls
+paper_journal/*.fdb_latexmk

@@ -569,6 +569,7 @@ acsincome Per-FedAvg   eps 0.5 (0.2,0.4): 77.5/74.4 (val 77.44)  (0.4,0.8): 78.2
 == P. Paper extras: runs and compute, budget adherence, cost of the tuned picks, client sizes, WP3 global model, tail-selected picks ==
 run files 1271, finished (status ok) 1271; total run time 123.4 h (acsincome 8.8 h, adult 0.4 h, cifar10 114.2 h)
 private runs with noise: 866; epsilon spent minus target: max -0.00000, min -0.00122; runs above target: 0
+query counts: same number for every client in 1271 runs; equal to the calibrated schedule in 942; schedule plus exactly the fine-tuning branch (DP-FedAvg runs with the fine-tuned view) in 329; other 0
 -- CIFAR-10, eps 2: communication and run time of each pick (seed 0 for communication; time = mean over available seeds), main protocol for comparison
    Local only   tuned [local-lr0.1] rounds 0 total 0.00 GB (0.0 MB/round), run time 6.4 min (n=10), sigma 2.02, queries 800 grad + 0 loss | main [local] rounds 0 total 0.00 GB (0.0 MB/round), run time 6.3 min (n=5), sigma 2.02, queries 800 grad + 0 loss
    FedPer       tuned [fedper-R800-S1-lr0.2] rounds 800 total 17.93 GB (22.4 MB/round), run time 6.8 min (n=10), sigma 2.02, queries 800 grad + 0 loss | main [fedper] rounds 40 total 0.90 GB (22.4 MB/round), run time 6.4 min (n=5), sigma 2.02, queries 800 grad + 0 loss

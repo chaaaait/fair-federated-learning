@@ -1,0 +1,147 @@
+% Sections 5-7. Numbers: facts K, J (CIFAR-10 tuned and first-round), L (ACSIncome), M (budgets), N (decomposition),
+% B (fixed-rate sync sweep), P (communication, sqrt(K) p_k, WP3 global model, tail picks).
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{What a silo should do}
+\label{sec:disc-guidance}
+For a silo that must protect its records at a budget near $\eps=2$, and whose label mix differs strongly from the
+other silos', our results point to a simple rule: train a DP model on its own data, tuned as carefully as any
+federated alternative, and federate only if a comparison on its own validation data shows a gain. The personalised
+mechanisms that tie with local-only training once tuned (MR-MTL, fine-tuning and FedPer) did no harm, but they did
+not help either, and the tuned FedPer exchanges 17.9\,GB per run where local-only training
+exchanges nothing. Federation does pay in other regimes. With mild skew and 20 or 40 clients FedPer leads
+local-only training at $\eps=2$, and with near-balanced labels a single global model is best (Section~\ref{sec:wp3}). When silos are large,
+as the states in ACSIncome are, DP costs little, every mechanism is within 0.8\pts\ of local-only training at
+$\eps=2$, and at $\eps=0.5$ the re-tuned federated mechanisms gain 0.4 to 1.5\pts\ (Section~\ref{sec:acs}). If one
+mechanism must be chosen before the data are known, MR-MTL with $\lambda$ chosen on validation is the safest
+candidate we tested: validation can move it to local-only training, as it did on CIFAR-10, or towards federation.
+FedPer can fall well behind when settings tuned for one federation are reused in another
+(Table~\ref{tab:wp3tuned}, 40 clients).
+
+\subsection{Relation to earlier findings}
+\label{sec:disc-related}
+\tcite{Liu et al.}{liu2022privacy} found that stronger privacy gives silos more reason to federate. Our results
+suggest that the direction of this effect depends on the data. On ACSIncome, where the states' tasks are alike and
+every state holds thousands of records, it holds: the federated mechanisms' lead over local-only training grows from
+$-0.4$ to $+0.2$\pts\ at $\eps=8$ to $+0.4$ to $+1.5$\pts\ at $\eps=0.5$. On CIFAR-10 with strong label skew it is
+reversed: FedPer leads local-only training on the worst 10\% without DP (by 4.8\pts), leads on the mean at $\eps=8$
+(by 1.4\pts, CI $-0.1$ to 2.8), and is level at $\eps=2$ and slightly, but not significantly, behind at $\eps=0.5$.
+Differences in protocol may also contribute: \tcite{Liu et al.}{liu2022privacy} clip at $C=8$ on CIFAR-10, give
+each silo a fixed subset of the classes and weight accuracy by test-set size. Tuning matters as well: under our
+untuned main protocol, local-only training led FedPer by 2.4\pts\ (Appendix~\ref{app:main}), while at tuned
+settings the two are level. MR-MTL, which \tcite{Liu et al.}{liu2022privacy} recommend, ties with local-only
+training in our runs because validation drives $\lambda$ to the smallest value we tried.
+
+Theory predicts that personalisation improves the privacy--accuracy trade-off
+\pcite{bietti2022personalization,shen2023share}. Our results agree that personalised models beat a privately
+trained shared model by a wide margin: FedPer, which shares only a representation, reaches 56.2\% mean accuracy
+against 37.8\% for the tuned DP-FedAvg. Against local-only training, however, the predicted gain does not appear on
+CIFAR-10. One reason is the threat model: under the joint DP analysed by \tcite{Bietti et al.}{bietti2022personalization},
+a client's personal parameters need no noise, whereas in ours the personal models can be queried and are trained
+with DP as well. Another is the data: under strong label skew, what the shared part gains from averaging is offset
+by its bias (Section~\ref{sec:disc-noise}). Likewise, the gains of partial personalisation without DP
+\pcite{pillutla2022federated} appear in our non-private runs, where FedPer is the best mechanism
+(Appendix~\ref{app:main}), but under record-level DP with strong label skew the shared body adds nothing over
+local-only training.
+
+\subsection{Why averaging does not pay under per-silo noise}
+\label{sec:disc-noise}
+Averaging reduces noise. With $S=1$, client $k$ adds noise with standard deviation $\sigma C/(qn_k)$ to its step
+(Equation~\ref{eq:dpsgd}), and the server's weighted average carries noise with standard deviation
+$\sqrt K\,\sigma C/(qn)$, that is, $\sqrt K\,p_k$ times the client's own. This factor is 0.057 to 0.409 on CIFAR-10
+and 0.013 to 0.839 on ACSIncome, so every client sees less noise in the averaged update than in its own; the
+smallest clients gain the most. But the averaged update follows the federation's objective, not the client's. Under
+strong label skew, the bias of fitting other clients' labels outweighs the noise reduction for the full model
+(DP-FedAvg is 18.3\pts\ behind local-only training), and for FedPer's shared body the two roughly balance (FedPer
+is level).
+At tuned rates the noise costs 6.9 to 10.6\pts\ of mean accuracy, and FedPer's weakest clients 13.5\pts, while
+clipping costs at most 1.7\pts\ (Section~\ref{sec:cost}).
+
+The per-silo threat model is what makes the noise large. Central DP-SGD on the pooled data would add noise with
+standard deviation $\sigma C/(qn)$, a factor $\sqrt K$ less than the federated average ($\sqrt K=4.47$ on CIFAR-10
+and 7.14 on ACSIncome), because in the federation every silo adds its own noise. Secure aggregation
+\pcite{bonawitz2017practical} with distributed noise \pcite{kairouz2021distributed} lets each silo add only a share
+of the noise, so that the server sees a sum that carries the noise of one central mechanism. This requires trust in
+the aggregation protocol and weakens the protection against silos that collude, and personal parameters, such as
+FedPer's heads, still need each silo's full noise. Our results suggest that this is the lever that matters for
+cross-silo personalisation: without DP, FedPer leads local-only training by 4.8\pts\ on the weakest clients, and the
+noise, not clipping, is what removes this lead. We have not tested it.
+
+\subsection{Fairness: a negative result}
+\label{sec:disc-fairness}
+This study began from the hope that personalisation protects the clients that DP hurts most. DP does hurt them
+most: at tuned rates the noise costs FedPer's worst-10\% clients 13.5\pts, against 7.9\pts\ on the mean. But at
+tuned settings on CIFAR-10 no mechanism lifts the weakest clients above local-only training, Jain's index is the
+same (0.960) for the four mechanisms that tie on the mean, and under FedPer the clients that gain are neither the
+small ones nor those with unusual label mixes. Personalisation also leaves the gap between the sexes on ACSIncome
+unchanged (18.5\pts\ for local-only training, 18.6 to 20.5\pts\ for the federated mechanisms).
+
+Two observations soften this result. First, the per-client gains are stable: the clients that gain under FedPer at
+the final setting largely gained at the first-round setting as well (rank correlation 0.70). A silo can therefore
+estimate on its own validation data whether federating helps it, and a federation that lets each silo choose
+between its local model and the federated one would serve its weakest silos at least as well as local-only
+training. Second, the selection rule matters. The first-round FedPer setting raised the weakest clients by 2.0\pts\
+(CI 0.1 to 3.9) at a cost to the largest ($-1.9$\pts), and selecting on worst-10\% validation accuracy instead of
+the mean would pick a different setting for six of the seven mechanisms (Appendix~\ref{app:tuning}). We selected on
+the mean, as is standard, and have not run the tail-selected settings on enough seeds to compare them.
+
+\subsection{Lessons for comparisons under DP}
+\label{sec:disc-lessons}
+Four practices changed our conclusions, and we recommend them for any comparison of FL mechanisms under DP.
+\begin{enumerate}[leftmargin=*]
+\item \emph{Tune the local-only baseline as carefully as the federated mechanisms, and extend every search axis until
+the choice is interior.} Before the grid edges were closed, FedPer appeared to raise the weakest clients; at the
+final settings it does not (Section~\ref{sec:who}).
+\item \emph{Re-tune at every budget.} Learning rates carried over from $\eps=2$ produced a 17.2-point spread in
+worst-10\% accuracy on ACSIncome at $\eps=0.5$; re-tuned, the spread is 3.6\pts\ (Section~\ref{sec:acs}).
+\item \emph{Decompose the cost of DP at tuned learning rates.} At a fixed rate, clipping appears to cost DP-FedAvg
+10.2 to 14.6\pts; with each condition at its own best rate, it costs at most 1.7\pts\ (Section~\ref{sec:cost}).
+\item \emph{Charge every query.} IFCA's loss reports raise $\sigma$ from 2.02 to 2.79, and Per-FedAvg's two queries
+per meta-step raise it to 2.72 (Section~\ref{sec:protocol}); a comparison that leaves them out favours these
+mechanisms.
+\end{enumerate}
+We also recommend reporting per-client gains with paired confidence intervals over enough seeds: FedPer's mean
+difference of $+0.0$\pts\ from local-only training hides 6 clients that gain and 3 that lose.
+
+\section{Limitations}
+\label{sec:limitations}
+\paragraph{Data and model.} We use one image dataset with a synthetic label split and one tabular dataset with
+natural silos; naturally partitioned image or medical data would test whether our conclusions carry over. The CNN
+(141{,}354 parameters) was chosen to fit a 4\,GB GPU, and its accuracy is modest (56\% at $\eps=2$ for local-only
+training), as expected for a small network trained end to end with DP on 540 to 3{,}839 images per client
+\pcite{tramer2021differentially}. Larger models, or features pre-trained on public data, change the balance between
+noise and signal and may favour sharing.
+
+\paragraph{Tuning.} Settings were chosen on the validation data of seed~0, which is also one of the reported seeds;
+leaving it out changes no conclusion (Section~\ref{sec:tuned}). The clipping norm ($C=1$) and the sampling rate
+($q=0.03$) were fixed, and we did not use adaptive clipping \pcite{andrew2021adaptive}. At $\eps=8$ and 0.5 only the
+learning rate was re-tuned, and on ACSIncome IFCA's number of clusters and the fine-tuning share stayed at the main
+protocol. The privacy cost of tuning is not accounted for \pcite{papernot2022hyperparameter}.
+
+\paragraph{Statistics.} The tuned comparison uses five or ten seeds at $\eps=2$ and three elsewhere, on a single
+partition (the main protocol was checked on three). The map over skew and number of clients uses one seed per cell at
+the main protocol's settings and is exploratory.
+
+\paragraph{Threat model and scope.} We study per-silo record-level DP with full participation and without secure
+aggregation; client-level DP and cross-device FL, with many intermittent clients, are outside our scope. We measure
+fairness across clients and, on ACSIncome, between sexes, and we did not test methods built for the worst-off
+clients \pcite{mohri2019agnostic} beyond q-FFL at the main protocol (Appendix~\ref{app:qffl}).
+
+\paragraph{Leakage audit.} LiRA attacked the main protocol's 40-round models with 8 to 16 target models per
+setting. It shows that the implementation protects records, but we did not attack the tuned models or derive
+empirical lower bounds on $\eps$ \pcite{jagielski2020auditing,steinke2023auditing}.
+
+\section{Conclusion}
+\label{sec:conclusion}
+We compared seven ways for silos to train under record-level DP, with one partition, model and accountant, every
+query charged, every mechanism tuned until its settings were interior, and the learning rate re-tuned at each budget.
+On CIFAR-10 with strong label skew, no federated mechanism beats a well-tuned local model at $\eps=2$, on the mean or
+on the weakest clients: FedPer is level with local-only training ($+0.0$\pts, CI $-0.4$ to 0.4), and the mechanisms
+that can fall back to local-only training do so. Federation pays when labels are mildly skewed or near-balanced, and
+when silos are large, DP costs little. Comparisons under DP are fragile: re-tuning at each budget (which shrinks a
+17.2-point spread in the weakest states' accuracy to 3.6\pts), tuning the local baseline, and decomposing the cost
+of DP at tuned rates (noise 6.9 to 10.6\pts, clipping at most 1.7) each changed a conclusion we would otherwise have
+drawn. Future work should test secure aggregation with distributed noise, which could give per-silo DP the noise of
+central DP; selection rules that target the weakest clients; tighter audits of tuned models; and natural cross-silo
+datasets.

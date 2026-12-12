@@ -1,0 +1,159 @@
+% Section 3. Numbers: facts P (client sizes, sigma, budget adherence, queries), F (88 settings), K (seeds),
+% approved paper (model, Lmax, kappa, main protocol settings), memory/data loader (ACSIncome size, features).
+\section{Experimental protocol}
+\label{sec:setup}
+
+\subsection{Federated setting, threat model and accounting}
+\label{sec:setting}
+There are $K$ clients. Client $k$ holds $n_k$ training records; each client's data are split at random into 70\%
+training, 10\% validation and 20\% test records, so that every model is evaluated on its own client's distribution.
+FedAvg \pcite{mcmahan2017communication} minimises $F(w)=\sum_k p_kF_k(w)$ with $p_k=n_k/n$, where $F_k$ is client $k$'s
+average training loss: in each round the server sends the model to every client, each client takes $S$ local steps,
+and the server averages the updates with weights $p_k$. Every client takes part in every round.
+
+The adversary is the server, any other client, and anyone who can query a released model, global or personal. The
+unit of protection is one training record of one client. Each client therefore runs DP-SGD on its own data. In each
+local step it forms a batch $B$ by including each of its training records independently with probability $q$, clips
+each per-example gradient $g_i$ to norm $C$, and adds Gaussian noise:
+\begin{equation}
+\tilde g=\frac{1}{q\,n_k}\Big(\sum_{i\in B} g_i\min\big(1,\tfrac{C}{\lVert g_i\rVert_2}\big)+\mathcal N(0,\sigma^2C^2I)\Big).
+\label{eq:dpsgd}
+\end{equation}
+Everything a client sends is computed from these noisy steps, and so is every model built from them. IFCA also needs
+each client's loss on each cluster model. A client privatises such a loss report by clipping each record's loss to
+$[0,L_{\max}]$, adding Gaussian noise with standard deviation $\kappa\sigma L_{\max}$ to the sum, and dividing by
+$n_k$ ($L_{\max}=3$, $\kappa=30$).
+
+A client that answers $T_g$ gradient queries and $T_\ell$ loss reports composes $T_g$ subsampled Gaussian mechanisms
+with $T_\ell$ Gaussian mechanisms. We add their Rényi-DP curves \pcite{mironov2017renyi} at each order $a>1$,
+\begin{equation}
+\rho(a)=T_g\,\rho_{\mathrm{SG}}(a;q,\sigma)+T_\ell\,\frac{a}{2\kappa^2\sigma^2},
+\label{eq:rdp}
+\end{equation}
+where $\rho_{\mathrm{SG}}$ is the Rényi divergence of one subsampled Gaussian step (computed with the Opacus accountant
+\pcite{yousefpour2021opacus}), convert the curve to $(\eps,\delta)$ as in \tcite{Balle et al.}{balle2020hypothesis},
+and find by bisection the smallest $\sigma$ for which $\eps$ does not exceed the target. Every client takes the same
+number of steps, so every client spends the same $(\eps,\delta)$, and because the calibration counts every query a
+mechanism makes, so does every mechanism. We use $\delta=10^{-5}$ on CIFAR-10 and $\delta=10^{-6}$ on ACSIncome, in
+both cases below one over the number of training records of the largest client. Across all 866 private runs with
+noise, the spent $\eps$ never exceeded its target and was at most 0.0012 below it.
+% facts P (866 runs, max overshoot 0, min -0.00122)
+
+Training records are protected; validation records are not. We choose hyperparameters on validation data and, as
+\tcite{Liu et al.}{liu2022privacy} do, do not charge this choice to the budget; its cost could be bounded with the
+methods of \tcite{Papernot and Steinke}{papernot2022hyperparameter}.
+
+\subsection{Mechanisms}
+\label{sec:mechanisms}
+Table~\ref{tab:mechanisms} lists what each mechanism shares and what it is charged.
+\begin{description}[leftmargin=0pt,font=\normalfont\itshape]
+\item[Local-only training.] Each client trains its own model with DP-SGD; nothing is shared.
+\item[DP-FedAvg.] FedAvg with DP-SGD local steps; every client uses the global model.
+\item[Fine-tuning.] DP-FedAvg for the first part of the steps; each client then continues from the global model on
+its own data for the remaining share $f$ of its steps. We compute DP-FedAvg's global model and the fine-tuned models
+from the same run to save compute, but each deployed model uses exactly the same number of private steps as every
+other mechanism.
+\item[Per-FedAvg.] The first-order variant of \tcite{Fallah et al.}{fallah2020personalized}: a meta-step takes one DP
+step with rate $\eta_1$ on one batch and a second DP step at the adapted point with rate $\eta_2$, so each meta-step
+costs two queries. At test time each client adapts the meta-model with a few DP steps, which are also charged.
+\item[IFCA.] The server keeps $m$ cluster models. In each round every client reports its private loss on each cluster
+model and updates the one with the lowest noisy loss, and the server averages the updates within each cluster
+\pcite{ghosh2022efficient}. A client's model is its cluster's model.
+\item[FedPer.] The body is shared and averaged; the linear head stays on the client and is trained with the same
+DP-SGD steps \pcite{arivazhagan2019federated}.
+\item[MR-MTL.] Each client trains its own model with DP-SGD and the penalty $\tfrac{\lambda}{2}\lVert w_k-\bar
+w\rVert^2$, which pulls it towards the mean $\bar w$ of the clients' models \pcite{liu2022privacy}. The penalty does
+not touch the data and costs no budget.
+\end{description}
+Three of these mechanisms have a dial that leads towards local-only training: fine-tuning as its share $f$ grows,
+IFCA as its number of clusters grows towards the number of clients, and MR-MTL as $\lambda$ goes to zero.
+
+\begin{table}[t]
+\centering\small
+\caption{The mechanisms: parameters exchanged per client and round ($P$ = model parameters, $P_b$ = body parameters,
+$m$ = cluster models), private queries charged per client, and the model each client deploys. On CIFAR-10, $P =
+141{,}354$ and the head has 1{,}290 parameters.}
+\label{tab:mechanisms}
+\begin{tabular}{l>{\raggedright}p{2.6cm}>{\raggedright}p{4.6cm}>{\raggedright\arraybackslash}p{4.4cm}}
+\toprule
+Mechanism & Down / up & Private queries per client & Deployed model \\
+\midrule
+Local only  & -- / --        & gradient steps                          & own model \\
+DP-FedAvg   & $P$ / $P$      & gradient steps                          & global model \\
+Fine-tuning & $P$ / $P$ (federated part) & gradient steps              & global model, then local steps \\
+Per-FedAvg  & $P$ / $P$      & two per meta-step, plus adaptation      & meta-model after adaptation \\
+IFCA        & $mP$ / $P$     & gradient steps, plus $m$ loss reports per round & chosen cluster model \\
+FedPer      & $P_b$ / $P_b$  & gradient steps                          & shared body, own head \\
+MR-MTL      & $P$ / $P$      & gradient steps                          & own model, pulled to the mean \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Data and models}
+\label{sec:data}
+\textbf{CIFAR-10} \pcite{krizhevsky2009learning}. We pool the 60{,}000 images and split them over $K=20$ clients
+with a Dirichlet label split \pcite{li2022federated}: for each class, the clients' shares are drawn from
+$\mathrm{Dir}(\adir\mathbf 1_K)$ with $\adir=0.3$, redrawn until every client holds at least 300 images. Most clients
+see only some of the classes (Figure~\ref{fig:partition} in Appendix~\ref{app:extra}). Clients hold 540 to 3{,}839
+training images (median 1{,}887; 42{,}002 in total), and the partition is the same in every run. Images are
+normalised per channel, without augmentation. The model is a small convolutional network: five $3\times3$
+convolutions with 32, 32, 64, 64 and 128 channels, each followed by group normalisation (8 groups) and ReLU,
+max-pooling after the second, fourth and fifth convolution, global average pooling and a linear head. Group
+normalisation keeps the examples in a batch independent, which per-example clipping requires; small networks of this
+kind are the usual end-to-end DP baseline on CIFAR-10 \pcite{tramer2021differentially}.
+% facts P (client sizes)
+
+\textbf{ACSIncome} \pcite{ding2021retiring}. The task is to predict from the 2018 US census whether a person's income
+exceeds US\$50{,}000, from 150 features: age, hours worked and education (standardised), and class of worker,
+marital status, relationship, race, sex, occupation group and region of birth (one-hot). Each of the 50 states and
+the District of Columbia is
+one client, holding 3{,}064 to 195{,}665 records (2{,}145 to 136{,}966 for training; 1{,}664{,}500 records in all).
+Sex is the protected attribute for the group gaps. The model is a multilayer perceptron with hidden layers of 64 and
+32 units; FedPer keeps the last layer local. ACSIncome was proposed to replace the dated Adult data
+\pcite{ding2021retiring}; our Adult results are in Appendix~\ref{app:adult}.
+% facts P (training sizes)
+
+\subsection{Training and tuning protocol}
+\label{sec:protocol}
+On CIFAR-10 every client takes 800 private gradient steps ($R$ rounds of $S$ local steps, $RS=800$); on ACSIncome it
+takes 300 ($R=30$, $S=10$). The sampling rate is $q=0.03$, the clipping norm $C=1$ and the server learning rate 1.
+Without loss reports, the calibrated noise multiplier is $\sigma=0.87$, 2.02 and 6.61 at $\eps=8$, 2 and 0.5 on
+CIFAR-10, and 0.77, 1.54 and 4.69 on ACSIncome. Mechanisms that make more queries need more noise for the same
+budget: on CIFAR-10 at $\eps=2$, the tuned Per-FedAvg needs $\sigma=2.72$ and IFCA with 20 clusters $\sigma=2.79$.
+% facts P (sigma)
+
+\paragraph{Main protocol.} A first protocol used one setting for every mechanism ($S=20$, $\eta=0.05$, a fine-tuning
+share of 10\%, three IFCA clusters, Per-FedAvg step sizes $(\eta_1,\eta_2)=(0.03,0.05)$, and MR-MTL's $\lambda$ chosen
+on validation). We use it as the untuned reference; its full results are in Appendix~\ref{app:main}.
+
+\paragraph{Tuning.} For each mechanism we keep the setting whose deployed models have the highest mean validation
+accuracy on seed~0, with the number of private steps fixed. On CIFAR-10 at $\eps=2$ we tried 88 settings: the
+synchronisation interval $S\in\{1,5,20\}$ (with $800/S$ rounds) for DP-FedAvg, fine-tuning and FedPer; learning
+rates from 0.025 to 1.6 in factors of two; the fine-tuning share from 10\% to 90\%; Per-FedAvg's meta-steps per round
+(1 to 40) and step sizes; IFCA's number of clusters (2 to 20); and MR-MTL's $\lambda$ (0.001 to 10). Every axis was
+extended until the pick was interior, until it reached the end at which the mechanism becomes local-only training,
+or, for $S$, until it reached $S=1$, which cannot be extended. At $\eps=8$ and 0.5 we re-checked each mechanism's
+learning rate one grid step either side of its $\eps=2$ pick and extended the search until the best rate was
+interior. Without DP and with clipping only, each condition had its own learning-rate search
+(Section~\ref{sec:cost}). On ACSIncome we searched each mechanism's learning rate at $\eps=2$ and without DP, in
+factors of two from 0.1 until the best rate was interior (up to 12.8), jointly with MR-MTL's $\lambda$ (0.001 to
+0.1) and over Per-FedAvg's two step sizes, and re-checked the rates at $\eps=8$ and 0.5 in the same way; IFCA's three clusters, the 10\% fine-tuning
+share and the round structure stay at the main protocol. Test accuracy never entered the choice of a setting.
+Appendix~\ref{app:tuning} lists the grids and the picks.
+% facts F (88 settings), O (rate check), H (ACSIncome grid)
+
+\paragraph{Seeds and statistics.} A seed fixes the initial model, the batch sampling and the noise; the partition
+stays fixed. On CIFAR-10 at $\eps=2$ we ran each tuned pick on ten seeds (0--9) for the four mechanisms that ended
+within half a point of each other on mean accuracy (local-only training, FedPer, fine-tuning and MR-MTL) and on five
+(0--4) for the other three; other budgets and conditions, and ACSIncome, use three seeds (0--2). We compare a
+mechanism with local-only training by their difference, paired by seed, with a $t$-based 95\% confidence interval
+(CI), and we correct the 18 comparisons of the main table (six mechanisms, three measures) with Holm's method
+\pcite{holm1979simple}.
+
+\paragraph{Metrics.} Let $a_k$ be the test accuracy of client $k$'s deployed model. We report the mean of $a_k$ over
+clients, the worst-10\% and worst-25\% accuracy (the mean over the $\lceil 0.1K\rceil$ and $\lceil 0.25K\rceil$
+weakest clients: 2 and 5 of 20 on CIFAR-10, 6 and 13 of 51 on ACSIncome), Jain's index
+$J=(\sum_k a_k)^2/(K\sum_k a_k^2)$ \pcite{jain1984quantitative}, and each client's gain over local-only training. On
+ACSIncome we also report the demographic-parity and equal-opportunity gaps between sexes, pooled over the test
+records of all states. Accuracies are in per cent and differences in percentage points (pts); ``$a\pm b$'' is the
+mean and standard deviation over seeds.

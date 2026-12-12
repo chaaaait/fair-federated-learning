@@ -1,0 +1,67 @@
+% Section 2. No result numbers here.
+\section{Background and related work}
+\label{sec:related}
+
+\paragraph{Record-level DP in cross-silo FL.}
+A randomised mechanism $M$ is $(\eps,\delta)$-DP if, for any two datasets $D$ and $D'$ that differ in one record and
+any set of outcomes $O$, $\Pr[M(D)\in O]\le e^{\eps}\Pr[M(D')\in O]+\delta$ \pcite{dwork2006calibrating}. DP-SGD
+trains with this guarantee by clipping each per-example gradient and adding Gaussian noise \pcite{abadi2016deep}; its
+privacy loss is tracked with Rényi DP \pcite{mironov2017renyi} and converted to $(\eps,\delta)$
+\pcite{balle2020hypothesis}. In FL, DP can protect a whole client or a single record. Client-level DP needs many
+clients per round to be useful \pcite{kairouz2021advances}, so cross-silo work protects records: each silo applies
+DP to its own contributions and trusts neither the server nor the other silos
+\pcite{liu2022privacy,lowy2023private}. Because each silo adds its own noise, the averaged update carries more noise
+than central DP-SGD on the pooled data would. Secure aggregation \pcite{bonawitz2017practical} with distributed noise
+\pcite{kairouz2021distributed} can close this gap, at the price of trusting the aggregation protocol; we study the
+per-silo setting and return to this point in Section~\ref{sec:disc-noise}.
+
+\paragraph{Personalised FL.}
+Personalisation methods differ in what they share \pcite{kairouz2021advances,tan2023towards}: a global model that each
+client fine-tunes; a meta-learned starting point that each client adapts in a few steps (Per-FedAvg)
+\pcite{fallah2020personalized}; several cluster models, of which each client uses the one with the lowest loss (IFCA)
+\pcite{ghosh2022efficient}; a shared body with personal heads (FedPer, FedRep)
+\pcite{arivazhagan2019federated,collins2021exploiting}; or personal models pulled towards a global or mean model
+(Ditto, MR-MTL) \pcite{li2021ditto,liu2022privacy}. \tcite{Pillutla et al.}{pillutla2022federated} show that
+personalising a small part of the model gives most of the benefit of full personalisation. pFL-Bench
+\pcite{chen2022pflbench} compares more than 20 methods under one protocol, with fairness and cost metrics, but
+without DP.
+
+\paragraph{Personalisation under DP.}
+\tcite{Bietti et al.}{bietti2022personalization} show that personalisation improves privacy--accuracy trade-offs, and
+\tcite{Shen et al.}{shen2023share} that sharing only a representation, while the personal heads stay private,
+improves the trade-off over sharing the whole model. \tcite{Liu et al.}{liu2022privacy} compare local training,
+FedAvg, fine-tuning, clustering and MR-MTL in cross-silo FL under record-level DP; they find that stronger privacy
+gives silos more reason to federate and that MR-MTL is a strong baseline, and they report accuracy averaged over
+clients. DP and heterogeneity interact: the bias that clipping introduces depends on how the clients' updates are
+distributed \pcite{zhang2022understanding}; DP noise makes clustered FL assign clients to the wrong cluster
+\pcite{malekmohammadi2025clustered}; updates that carry more DP noise can be down-weighted by noise-aware
+aggregation \pcite{malekmohammadi2024noise}; and control variates reduce the effect of heterogeneity on DP
+federated training \pcite{noble2022differentially}. Earlier work adds DP to personalised training
+\pcite{hu2020personalized,jain2021differentially}, and DP-Ditto analyses how many rounds use a budget best
+\pcite{zhao2025convergence}. We are not aware of a study that compares these mechanism families against a tuned
+local-only baseline, re-tuned at each budget, on the weakest clients as well as on the mean.
+
+\paragraph{Tuning and clipping under DP.}
+Hyperparameter tuning can itself leak private data; its cost can be bounded \pcite{papernot2022hyperparameter}, but,
+like most empirical work and like \tcite{Liu et al.}{liu2022privacy}, we do not charge it to the budget. Practical
+guidance stresses that the learning rate, the clipping norm and the batch size interact under DP and should be tuned
+together \pcite{ponomareva2023dpfy}; adaptive clipping sets the clipping norm from a target quantile of the update
+norms instead of fixing it \pcite{andrew2021adaptive}. Small convolutional networks trained end to end are the usual DP baseline on CIFAR-10
+\pcite{tramer2021differentially}. The disparate impact of DP-SGD on under-represented groups
+\pcite{bagdasaryan2019differential} has been traced to how clipping changes the direction of the gradient
+\pcite{esipova2023disparate}; Section~\ref{sec:cost} measures this change in our runs.
+
+\paragraph{Fairness in FL.}
+FL uses ``fair'' in several senses \pcite{shi2024towards}: similar accuracy across clients, the aim of q-FFL
+\pcite{li2020fair}; the best outcome for the worst-off client distribution \pcite{mohri2019agnostic}; or equal
+outcomes across groups defined by a protected attribute \pcite{ezzeldin2023fairfed}. Work on the privacy--fairness
+tension in FL \pcite{chen2023privacy} builds privacy and fairness into one objective \pcite{padala2021federated} or
+tunes the three-way trade-off \pcite{corbucci2024puffle}. We measure fairness across clients (the weakest clients'
+accuracy, Jain's index and per-client gains) and, on ACSIncome, between sexes; q-FFL is in Appendix~\ref{app:qffl}.
+
+\paragraph{Membership inference and auditing.}
+Membership-inference attacks test whether a record was used in training \pcite{shokri2017membership,yeom2018privacy}.
+The likelihood-ratio attack (LiRA) is among the strongest, and it should be judged by its true-positive rate at a low
+false-positive rate \pcite{carlini2022membership}. Auditing turns such attacks into empirical lower bounds on $\eps$
+\pcite{jagielski2020auditing,steinke2023auditing}. We use LiRA as a check that the implementation protects records,
+not as a tight audit.
