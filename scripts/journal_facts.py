@@ -933,6 +933,92 @@ def section_tail_selected():
             f"tail minus mean pick: {diff_cells(T, M)}")
 
 
+def on_partition(label: str, draw: int) -> str:
+    """Label of the same setting on partition draw `draw`: label_of puts '-ps<draw>' right after the method (the labels
+    used here have no -qffl, -a or -K part). Draw 42 is the default and carries no tag."""
+    if draw == 42:
+        return label
+    method, sep, rest = label.partition("-")
+    return f"{method}-ps{draw}{sep}{rest}"
+
+
+def diff_list(name: str, d: list) -> str:
+    """Mean of the differences d [t-based 95% CI] and how many are positive."""
+    if not d:
+        return f"{name} n/a"
+    mu, h, _ = paired_t(d)
+    return (f"{name} {mu:+.1f}" + ("" if math.isnan(h) else f" [{mu - h:+.1f},{mu + h:+.1f}]")
+            + f" {sum(x > 0 for x in d)}/{len(d)}")
+
+
+def section_partitions(seeds=(0, 1, 2), draws=(42, 43, 44, 45, 46, 47, 48), nodp_draws=(42, 43, 44),
+                       rate_draws=(42, 43, 44)):
+    """Q51a/Q51b and Q54a/Q54b (12-13 Dec): tuned local-only training and FedPer on more partition draws at the settings
+    tuned on partition 42 (eps 2: the final picks of section K, draws 43-48; no DP: the best seed-0 validation rate, as
+    in section N, draws 43-44), not re-tuned; seeds 0-2 on every draw. Q54b checks the eps-2 rates on draws 43 and 44:
+    each method's two neighbouring rates at seed 0, picked on validation mean as in section O."""
+    say("\n== R. Partition check (Q51a/Q51b, Q54a/Q54b): tuned local-only training and FedPer on more partition draws "
+        "at the settings tuned on partition 42 (not re-tuned); CIFAR-10, seeds 0-2 ==")
+    say("(mean / worst-10% / worst-25% of client test accuracy, mean +- SD over seeds; FedPer minus local-only training "
+        "paired by seed: difference [95% CI] and seeds ahead; 'pooled' = every partition-seed pair as one sample; "
+        "'over draws' = t over the per-draw mean differences, with the partition as the unit, and draws ahead)")
+    p2 = cifar_eps2_picks()
+    for draw in draws:
+        r = run("cifar10", on_partition(p2["local"], draw), "2", seeds[0])
+        if r is None:
+            continue
+        n = np.array([c["n_train"] for c in r["data"]["clients"]])
+        k = [int((np.asarray(c["class_hist"]) >= 0.05 * sum(c["class_hist"])).sum()) for c in r["data"]["clients"]]
+        say(f"   partition {draw}: training images per client {n.min()}..{n.max()} (median {np.median(n):g}, total "
+            f"{n.sum()}); classes holding >= 5% of a client's images: median {np.median(k):g}, range {min(k)}..{max(k)}")
+    nodp = {}
+    for v, base in (("local", "local"), ("fedper", "fedper-R160-S5")):
+        lab = lab_factory(base, 0.05)
+        b = best(lr_sweep("cifar10", lab, v, CIFAR_LRS, "inf", False))
+        nodp[v] = None if b is None else lab(b, False)
+    for cond, eps, picks, cond_draws, all_seeds in (
+            ("eps 2", "2", {v: p2[v] for v in ("local", "fedper")}, draws, range(10)),
+            ("no DP", "inf", nodp, nodp_draws, seeds)):
+        say(f"-- {cond}: local-only [{picks['local']}], FedPer [{picks['fedper']}]")
+        pooled, per_draw = {m: [] for m in METRIC}, {m: [] for m in METRIC}
+        for draw in cond_draws:
+            L = seed_runs("cifar10", on_partition(picks["local"], draw), eps, "local", seeds)
+            F = seed_runs("cifar10", on_partition(picks["fedper"], draw), eps, "fedper", seeds)
+            say(f"   partition {draw}: local-only {stat_cells(L)} | FedPer {stat_cells(F)} | FedPer minus local: "
+                f"{diff_cells(F, L)}")
+            common = sorted(set(L) & set(F))
+            for m in METRIC:
+                d = [METRIC[m](F[s]) - METRIC[m](L[s]) for s in common]
+                pooled[m] += d
+                if d:
+                    per_draw[m].append(float(np.mean(d)))
+        if list(all_seeds) != list(seeds):
+            L = seed_runs("cifar10", picks["local"], eps, "local", all_seeds)
+            F = seed_runs("cifar10", picks["fedper"], eps, "fedper", all_seeds)
+            say(f"   partition 42, every seed: local-only {stat_cells(L)} | FedPer {stat_cells(F)} | FedPer minus "
+                f"local: {diff_cells(F, L)}")
+        say("   pooled:     " + " ".join(diff_list(m, pooled[m]) for m in METRIC))
+        say("   over draws: " + " ".join(diff_list(m, per_draw[m]) for m in METRIC))
+    say("-- rate check at eps 2 (seed 0; per rate: test mean/worst10 (val mean); pick = highest val mean, as in "
+        "section O; draw 42 = the original grid)")
+    carried = {v: float(m.group(1)) if (m := re.search(r"-lr([0-9.]+)$", p2[v])) else 0.05 for v in ("local", "fedper")}
+    for draw in rate_draws:
+        cells, sweeps, picked = [], {}, {}
+        for name, v, base, lrs in (("local-only", "local", "local", (0.05, 0.1, 0.2)),
+                                   ("FedPer S1", "fedper", "fedper-R800-S1", (0.1, 0.2, 0.4))):
+            lab = lab_factory(base, 0.05)
+            sw = lr_sweep("cifar10", lambda lr, clip, lab=lab, draw=draw: on_partition(lab(lr, clip), draw), v, lrs, "2")
+            b = best(sw)
+            sweeps[v], picked[v] = sw, b
+            cells.append(f"{name} {fmt_sweep(sw)} => pick {'n/a' if b is None else f'{b:g}'}")
+        say(f"   partition {draw}: " + " | ".join(cells))
+        lead = lambda r: tuple(sweeps["fedper"][r["fedper"]][i] - sweeps["local"][r["local"]][i] for i in (0, 1))
+        if all(carried[v] in sweeps[v] and picked[v] in sweeps[v] for v in carried):
+            c, p = lead(carried), lead(picked)
+            say(f"      seed-0 FedPer minus local-only (test mean / worst10): at the draw-42 rates {c[0]:+.1f} / {c[1]:+.1f}; "
+                f"at this draw's validation picks {p[0]:+.1f} / {p[1]:+.1f}")
+
+
 def main():
     section_tuned()
     section_sync()
@@ -956,6 +1042,7 @@ def main():
     section_rate_check(picks, rc_lines)
     section_extras()
     section_tail_selected()
+    section_partitions()
     pd.DataFrame(WHO).to_csv(RESULTS / "who_gains_eps2.csv", index=False)
     (RESULTS / "journal_facts.txt").write_text("\n".join(OUT) + "\n", encoding="utf-8")
     print("\n".join(OUT))
