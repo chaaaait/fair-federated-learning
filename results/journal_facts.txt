@@ -686,6 +686,23 @@ Holm-adjusted p (all seeds, family of 18): MR-MTL mean 0.000; DP-FedAvg mean 0.0
    pooled:     mean +0.7 [+0.0,+1.3] 7/9 worst10 +4.5 [+2.0,+7.0] 9/9 worst25 +3.0 [+1.5,+4.5] 9/9
    over draws: mean +0.7 [-0.1,+1.5] 3/3 worst10 +4.5 [+1.0,+8.0] 3/3 worst25 +3.0 [+0.7,+5.3] 3/3
 -- what DP does to FedPer's lead (lead without DP minus lead at eps 2, per draw; seeds 0-2): mean 42: +0.5, 43: -1.4, 44: -0.9 | worst10 42: +4.0, 43: +4.2, 44: +0.3 | worst25 42: +3.5, 43: +0.3, 44: -0.3
+-- eps 2, the two other mechanisms level with local-only training on draw 42 (Q55): MR-MTL [mrmtl-lr0.1-lam0.001], Fine-tuning [fedavg-R800-S1-lr0.1-ft0.75]; minus local-only training [local-lr0.1], paired by seed
+   MR-MTL       partition 42: 56.3+-0.6/36.9+-2.2/41.6+-0.9 (n=3) | minus local: mean +0.0 [-0.2,+0.3] 2/3 worst10 +0.1 [-1.1,+1.3] 1/3 worst25 +0.2 [-0.2,+0.7] 3/3
+   MR-MTL       partition 43: n/a | minus local: n/a
+   MR-MTL       partition 44: n/a | minus local: n/a
+   MR-MTL       partition 45: n/a | minus local: n/a
+   MR-MTL       partition 46: n/a | minus local: n/a
+   MR-MTL       partition 47: n/a | minus local: n/a
+   MR-MTL       partition 48: n/a | minus local: n/a
+   MR-MTL       over draws: mean +0.0 1/1 worst10 +0.1 1/1 worst25 +0.2 1/1
+   Fine-tuning  partition 42: 55.8+-0.2/38.7+-0.9/41.5+-0.4 (n=3) | minus local: mean -0.5 [-1.4,+0.4] 0/3 worst10 +1.9 [-3.2,+7.0] 2/3 worst25 +0.1 [-1.1,+1.3] 1/3
+   Fine-tuning  partition 43: n/a | minus local: n/a
+   Fine-tuning  partition 44: n/a | minus local: n/a
+   Fine-tuning  partition 45: n/a | minus local: n/a
+   Fine-tuning  partition 46: n/a | minus local: n/a
+   Fine-tuning  partition 47: n/a | minus local: n/a
+   Fine-tuning  partition 48: n/a | minus local: n/a
+   Fine-tuning  over draws: mean -0.5 0/1 worst10 +1.9 1/1 worst25 +0.1 1/1
 -- rate check at eps 2 (seed 0; per rate: test mean/worst10 (val mean); pick = highest val mean, as in section O; draw 42 = the original grid)
    partition 42: local-only 0.05: 56.2/39.6 (val 55.8)  0.1: 56.4/38.5 (val 56.2)  0.2: 56.3/37.0 (val 56.1) => pick 0.1 | FedPer S1 0.1: 56.3/40.5 (val 55.9)  0.2: 57.3/37.7 (val 57.0)  0.4: 56.6/37.9 (val 56.0) => pick 0.2
       seed-0 FedPer minus local-only (test mean / worst10): at the draw-42 rates +0.9 / -0.8; at this draw's validation picks +0.9 / -0.8

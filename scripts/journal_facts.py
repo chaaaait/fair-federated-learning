@@ -1007,6 +1007,22 @@ def section_partitions(seeds=(0, 1, 2), draws=(42, 43, 44, 45, 46, 47, 48), nodp
     both = [d for d in nodp_draws if all(d in lead[c]["mean"] for c in lead)]
     say("-- what DP does to FedPer's lead (lead without DP minus lead at eps 2, per draw; seeds 0-2): " + " | ".join(
         f"{m} " + ", ".join(f"{d}: {lead['no DP'][m][d] - lead['eps 2'][m][d]:+.1f}" for d in both) for m in METRIC))
+    others = {v: p2[v] for v in ("mrmtl", "finetune")}
+    say("-- eps 2, the two other mechanisms level with local-only training on draw 42 (Q55): " + ", ".join(
+        f"{NAMES[v]} [{lab}]" for v, lab in others.items()) + "; minus local-only training [" + p2["local"] + "], "
+        "paired by seed")
+    for v, lab in others.items():
+        per_draw = {m: [] for m in METRIC}
+        for draw in draws:
+            L = seed_runs("cifar10", on_partition(p2["local"], draw), "2", "local", seeds)
+            X = seed_runs("cifar10", on_partition(lab, draw), "2", v, seeds)
+            say(f"   {NAMES[v]:<12} partition {draw}: {stat_cells(X)} | minus local: {diff_cells(X, L)}")
+            common = sorted(set(L) & set(X))
+            for m in METRIC:
+                d = [METRIC[m](X[s]) - METRIC[m](L[s]) for s in common]
+                if d:
+                    per_draw[m].append(float(np.mean(d)))
+        say(f"   {NAMES[v]:<12} over draws: " + " ".join(diff_list(m, per_draw[m]) for m in METRIC))
     say("-- rate check at eps 2 (seed 0; per rate: test mean/worst10 (val mean); pick = highest val mean, as in "
         "section O; draw 42 = the original grid)")
     carried = {v: float(m.group(1)) if (m := re.search(r"-lr([0-9.]+)$", p2[v])) else 0.05 for v in ("local", "fedper")}
