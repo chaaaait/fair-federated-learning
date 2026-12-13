@@ -1335,3 +1335,64 @@ blocks:
       - {method: local, lr_local: 0.2, partition_seed: 44}
       - {method: fedper, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.1, partition_seed: 44}
       - {method: fedper, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.4, partition_seed: 44}
+
+  # ---- Q55 / Q52 (13 Dec, approved by Chaitanya: "if there are any extra runs remaining, go ahead").
+  # ---- Q55: the two other mechanisms that tie with local-only training on draw 42 (MR-MTL, fine-tuning) on partition
+  # ---- draws 43-48 at their eps-2 picks tuned on draw 42 (not re-tuned), seeds 0-2 (36 runs); local-only training and
+  # ---- FedPer on these draws are Q51a/Q54a. Q52: LiRA on 200-round no-DP models (M6 of the 7 Dec review), local-only
+  # ---- training and FedPer, 16 shadow runs each (32 runs), interleaved so a stopped sweep leaves both groups equal.
+  - name: Q55            # eps 2: MR-MTL (lambda 0.001, lr 0.1) and fine-tuning (S = 1, lr 0.1, share 75%), draws 43-48
+    dataset: cifar10
+    eps: [2]
+    seeds: [0, 1, 2]
+    runs:
+      - {method: mrmtl, lr_local: 0.1, mrmtl_lambda: 0.001, partition_seed: 43}
+      - {method: fedavg, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.1, ft_fraction: 0.75, partition_seed: 43}
+      - {method: mrmtl, lr_local: 0.1, mrmtl_lambda: 0.001, partition_seed: 44}
+      - {method: fedavg, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.1, ft_fraction: 0.75, partition_seed: 44}
+      - {method: mrmtl, lr_local: 0.1, mrmtl_lambda: 0.001, partition_seed: 45}
+      - {method: fedavg, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.1, ft_fraction: 0.75, partition_seed: 45}
+      - {method: mrmtl, lr_local: 0.1, mrmtl_lambda: 0.001, partition_seed: 46}
+      - {method: fedavg, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.1, ft_fraction: 0.75, partition_seed: 46}
+      - {method: mrmtl, lr_local: 0.1, mrmtl_lambda: 0.001, partition_seed: 47}
+      - {method: fedavg, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.1, ft_fraction: 0.75, partition_seed: 47}
+      - {method: mrmtl, lr_local: 0.1, mrmtl_lambda: 0.001, partition_seed: 48}
+      - {method: fedavg, rounds: 800, local_steps: 1, eval_every: 100, lr_local: 0.1, ft_fraction: 0.75, partition_seed: 48}
+
+  - name: Q52            # LiRA without DP at 200 rounds (5x the main protocol), seed 0, shadow seeds 0-15
+    dataset: cifar10
+    eps: [inf]
+    seeds: [0]
+    runs:
+      - {method: local, rounds: 200, shadow_seed: 0}
+      - {method: fedper, rounds: 200, shadow_seed: 0}
+      - {method: local, rounds: 200, shadow_seed: 1}
+      - {method: fedper, rounds: 200, shadow_seed: 1}
+      - {method: local, rounds: 200, shadow_seed: 2}
+      - {method: fedper, rounds: 200, shadow_seed: 2}
+      - {method: local, rounds: 200, shadow_seed: 3}
+      - {method: fedper, rounds: 200, shadow_seed: 3}
+      - {method: local, rounds: 200, shadow_seed: 4}
+      - {method: fedper, rounds: 200, shadow_seed: 4}
+      - {method: local, rounds: 200, shadow_seed: 5}
+      - {method: fedper, rounds: 200, shadow_seed: 5}
+      - {method: local, rounds: 200, shadow_seed: 6}
+      - {method: fedper, rounds: 200, shadow_seed: 6}
+      - {method: local, rounds: 200, shadow_seed: 7}
+      - {method: fedper, rounds: 200, shadow_seed: 7}
+      - {method: local, rounds: 200, shadow_seed: 8}
+      - {method: fedper, rounds: 200, shadow_seed: 8}
+      - {method: local, rounds: 200, shadow_seed: 9}
+      - {method: fedper, rounds: 200, shadow_seed: 9}
+      - {method: local, rounds: 200, shadow_seed: 10}
+      - {method: fedper, rounds: 200, shadow_seed: 10}
+      - {method: local, rounds: 200, shadow_seed: 11}
+      - {method: fedper, rounds: 200, shadow_seed: 11}
+      - {method: local, rounds: 200, shadow_seed: 12}
+      - {method: fedper, rounds: 200, shadow_seed: 12}
+      - {method: local, rounds: 200, shadow_seed: 13}
+      - {method: fedper, rounds: 200, shadow_seed: 13}
+      - {method: local, rounds: 200, shadow_seed: 14}
+      - {method: fedper, rounds: 200, shadow_seed: 14}
+      - {method: local, rounds: 200, shadow_seed: 15}
+      - {method: fedper, rounds: 200, shadow_seed: 15}
