@@ -976,11 +976,12 @@ def section_partitions(seeds=(0, 1, 2), draws=(42, 43, 44, 45, 46, 47, 48), nodp
         lab = lab_factory(base, 0.05)
         b = best(lr_sweep("cifar10", lab, v, CIFAR_LRS, "inf", False))
         nodp[v] = None if b is None else lab(b, False)
+    lead = {}  # {cond: {metric: {draw: mean over seeds of FedPer minus local-only}}}
     for cond, eps, picks, cond_draws, all_seeds in (
             ("eps 2", "2", {v: p2[v] for v in ("local", "fedper")}, draws, range(10)),
             ("no DP", "inf", nodp, nodp_draws, seeds)):
         say(f"-- {cond}: local-only [{picks['local']}], FedPer [{picks['fedper']}]")
-        pooled, per_draw = {m: [] for m in METRIC}, {m: [] for m in METRIC}
+        pooled, per_draw = {m: [] for m in METRIC}, {m: {} for m in METRIC}
         for draw in cond_draws:
             L = seed_runs("cifar10", on_partition(picks["local"], draw), eps, "local", seeds)
             F = seed_runs("cifar10", on_partition(picks["fedper"], draw), eps, "fedper", seeds)
@@ -991,14 +992,21 @@ def section_partitions(seeds=(0, 1, 2), draws=(42, 43, 44, 45, 46, 47, 48), nodp
                 d = [METRIC[m](F[s]) - METRIC[m](L[s]) for s in common]
                 pooled[m] += d
                 if d:
-                    per_draw[m].append(float(np.mean(d)))
+                    per_draw[m][draw] = float(np.mean(d))
+        lead[cond] = per_draw
         if list(all_seeds) != list(seeds):
             L = seed_runs("cifar10", picks["local"], eps, "local", all_seeds)
             F = seed_runs("cifar10", picks["fedper"], eps, "fedper", all_seeds)
             say(f"   partition 42, every seed: local-only {stat_cells(L)} | FedPer {stat_cells(F)} | FedPer minus "
                 f"local: {diff_cells(F, L)}")
         say("   pooled:     " + " ".join(diff_list(m, pooled[m]) for m in METRIC))
-        say("   over draws: " + " ".join(diff_list(m, per_draw[m]) for m in METRIC))
+        say("   over draws: " + " ".join(diff_list(m, list(per_draw[m].values())) for m in METRIC))
+        if cond == "eps 2":
+            say(f"   over the no-DP draws ({', '.join(map(str, nodp_draws))}) only: " + " ".join(
+                diff_list(m, [per_draw[m][d] for d in nodp_draws if d in per_draw[m]]) for m in METRIC))
+    both = [d for d in nodp_draws if all(d in lead[c]["mean"] for c in lead)]
+    say("-- what DP does to FedPer's lead (lead without DP minus lead at eps 2, per draw; seeds 0-2): " + " | ".join(
+        f"{m} " + ", ".join(f"{d}: {lead['no DP'][m][d] - lead['eps 2'][m][d]:+.1f}" for d in both) for m in METRIC))
     say("-- rate check at eps 2 (seed 0; per rate: test mean/worst10 (val mean); pick = highest val mean, as in "
         "section O; draw 42 = the original grid)")
     carried = {v: float(m.group(1)) if (m := re.search(r"-lr([0-9.]+)$", p2[v])) else 0.05 for v in ("local", "fedper")}
