@@ -40,9 +40,11 @@ cifar10__fedavg__eps8        fedavg    n=8  AUC 0.500 +- 0.002  TPR@1%FPR 0.0101
 cifar10__fedavg__eps8        finetune  n=8  AUC 0.502 +- 0.003  TPR@1%FPR 0.0103  TPR@0.1%FPR 0.0014
 cifar10__fedavg__epsinf      fedavg    n=16 AUC 0.504 +- 0.002  TPR@1%FPR 0.0099  TPR@0.1%FPR 0.0011
 cifar10__fedavg__epsinf      finetune  n=16 AUC 0.503 +- 0.003  TPR@1%FPR 0.0112  TPR@0.1%FPR 0.0012
+cifar10__fedper-R200__epsinf fedper    n=16 AUC 0.539 +- 0.003  TPR@1%FPR 0.0204  TPR@0.1%FPR 0.0044
 cifar10__fedper__eps2        fedper    n=8  AUC 0.501 +- 0.002  TPR@1%FPR 0.0101  TPR@0.1%FPR 0.0011
 cifar10__fedper__eps8        fedper    n=8  AUC 0.500 +- 0.001  TPR@1%FPR 0.0094  TPR@0.1%FPR 0.0013
 cifar10__fedper__epsinf      fedper    n=16 AUC 0.510 +- 0.003  TPR@1%FPR 0.0123  TPR@0.1%FPR 0.0016
+cifar10__local-R200__epsinf  local     n=16 AUC 0.806 +- 0.010  TPR@1%FPR 0.1926  TPR@0.1%FPR 0.0717
 cifar10__local__eps2         local     n=8  AUC 0.500 +- 0.001  TPR@1%FPR 0.0102  TPR@0.1%FPR 0.0012
 cifar10__local__eps8         local     n=8  AUC 0.502 +- 0.001  TPR@1%FPR 0.0104  TPR@0.1%FPR 0.0011
 cifar10__local__epsinf       local     n=16 AUC 0.525 +- 0.003  TPR@1%FPR 0.0144  TPR@0.1%FPR 0.0018
@@ -567,9 +569,9 @@ acsincome Per-FedAvg   eps 0.5 (0.2,0.4): 77.5/74.4 (val 77.44)  (0.4,0.8): 78.2
    acsincome Per-FedAvg   (3.2,6.4) / (3.2,6.4) / (0.8,1.6)
 
 == P. Paper extras: runs and compute, budget adherence, cost of the tuned picks, client sizes, WP3 global model, tail-selected picks ==
-run files 1361, finished (status ok) 1361; total run time 135.2 h (acsincome 8.8 h, adult 0.4 h, cifar10 126.1 h)
-private runs with noise: 944; epsilon spent minus target: max -0.00000, min -0.00122; runs above target: 0
-query counts: same number for every client in 1361 runs; equal to the calibrated schedule in 1023; schedule plus exactly the fine-tuning branch (DP-FedAvg runs with the fine-tuned view) in 338; other 0
+run files 1429, finished (status ok) 1429; total run time 148.9 h (acsincome 8.8 h, adult 0.4 h, cifar10 139.8 h)
+private runs with noise: 980; epsilon spent minus target: max -0.00000, min -0.00122; runs above target: 0
+query counts: same number for every client in 1429 runs; equal to the calibrated schedule in 1073; schedule plus exactly the fine-tuning branch (DP-FedAvg runs with the fine-tuned view) in 356; other 0
 -- CIFAR-10, eps 2: communication and run time of each pick (seed 0 for communication; time = mean over available seeds), main protocol for comparison
    Local only   tuned [local-lr0.1] rounds 0 total 0.00 GB (0.0 MB/round), run time 6.4 min (n=10), sigma 2.02, queries 800 grad + 0 loss | main [local] rounds 0 total 0.00 GB (0.0 MB/round), run time 6.3 min (n=5), sigma 2.02, queries 800 grad + 0 loss
    FedPer       tuned [fedper-R800-S1-lr0.2] rounds 800 total 17.93 GB (22.4 MB/round), run time 6.8 min (n=10), sigma 2.02, queries 800 grad + 0 loss | main [fedper] rounds 40 total 0.90 GB (22.4 MB/round), run time 6.4 min (n=5), sigma 2.02, queries 800 grad + 0 loss
@@ -688,21 +690,21 @@ Holm-adjusted p (all seeds, family of 18): MR-MTL mean 0.000; DP-FedAvg mean 0.0
 -- what DP does to FedPer's lead (lead without DP minus lead at eps 2, per draw; seeds 0-2): mean 42: +0.5, 43: -1.4, 44: -0.9 | worst10 42: +4.0, 43: +4.2, 44: +0.3 | worst25 42: +3.5, 43: +0.3, 44: -0.3
 -- eps 2, the two other mechanisms level with local-only training on draw 42 (Q55): MR-MTL [mrmtl-lr0.1-lam0.001], Fine-tuning [fedavg-R800-S1-lr0.1-ft0.75]; minus local-only training [local-lr0.1], paired by seed
    MR-MTL       partition 42: 56.3+-0.6/36.9+-2.2/41.6+-0.9 (n=3) | minus local: mean +0.0 [-0.2,+0.3] 2/3 worst10 +0.1 [-1.1,+1.3] 1/3 worst25 +0.2 [-0.2,+0.7] 3/3
-   MR-MTL       partition 43: n/a | minus local: n/a
-   MR-MTL       partition 44: n/a | minus local: n/a
-   MR-MTL       partition 45: n/a | minus local: n/a
-   MR-MTL       partition 46: n/a | minus local: n/a
-   MR-MTL       partition 47: n/a | minus local: n/a
-   MR-MTL       partition 48: n/a | minus local: n/a
-   MR-MTL       over draws: mean +0.0 1/1 worst10 +0.1 1/1 worst25 +0.2 1/1
+   MR-MTL       partition 43: 57.4+-0.5/43.2+-1.3/45.5+-0.9 (n=3) | minus local: mean +0.0 [-0.1,+0.2] 2/3 worst10 +0.1 [-1.2,+1.5] 2/3 worst25 +0.1 [-0.7,+0.8] 2/3
+   MR-MTL       partition 44: 55.9+-0.4/44.2+-1.3/45.8+-0.6 (n=3) | minus local: mean -0.0 [-0.2,+0.2] 1/3 worst10 +0.1 [-0.4,+0.5] 1/3 worst25 +0.0 [-0.2,+0.2] 1/3
+   MR-MTL       partition 45: 52.8+-0.4/33.0+-2.0/39.3+-0.8 (n=3) | minus local: mean -0.1 [-0.3,+0.1] 0/3 worst10 +0.2 [-0.8,+1.2] 2/3 worst25 -0.0 [-0.3,+0.3] 1/3
+   MR-MTL       partition 46: 53.4+-0.3/33.1+-2.6/38.4+-0.6 (n=3) | minus local: mean -0.1 [-0.4,+0.2] 0/3 worst10 -0.3 [-0.6,-0.0] 0/3 worst25 -0.2 [-0.6,+0.2] 0/3
+   MR-MTL       partition 47: 55.9+-0.6/37.8+-2.9/41.6+-1.1 (n=3) | minus local: mean -0.1 [-0.4,+0.2] 1/3 worst10 -0.1 [-2.6,+2.3] 1/3 worst25 -0.2 [-1.0,+0.7] 1/3
+   MR-MTL       partition 48: 62.5+-0.3/42.3+-1.1/47.5+-0.6 (n=3) | minus local: mean -0.1 [-0.2,+0.1] 1/3 worst10 +0.1 [-0.5,+0.7] 2/3 worst25 -0.0 [-0.3,+0.3] 2/3
+   MR-MTL       over draws: mean -0.0 [-0.1,+0.0] 2/7 worst10 +0.0 [-0.1,+0.2] 5/7 worst25 -0.0 [-0.2,+0.1] 3/7
    Fine-tuning  partition 42: 55.8+-0.2/38.7+-0.9/41.5+-0.4 (n=3) | minus local: mean -0.5 [-1.4,+0.4] 0/3 worst10 +1.9 [-3.2,+7.0] 2/3 worst25 +0.1 [-1.1,+1.3] 1/3
-   Fine-tuning  partition 43: n/a | minus local: n/a
-   Fine-tuning  partition 44: n/a | minus local: n/a
-   Fine-tuning  partition 45: n/a | minus local: n/a
-   Fine-tuning  partition 46: n/a | minus local: n/a
-   Fine-tuning  partition 47: n/a | minus local: n/a
-   Fine-tuning  partition 48: n/a | minus local: n/a
-   Fine-tuning  over draws: mean -0.5 0/1 worst10 +1.9 1/1 worst25 +0.1 1/1
+   Fine-tuning  partition 43: 56.6+-0.3/42.5+-0.7/44.4+-0.5 (n=3) | minus local: mean -0.7 [-1.4,-0.1] 0/3 worst10 -0.6 [-7.0,+5.8] 1/3 worst25 -1.0 [-3.7,+1.6] 1/3
+   Fine-tuning  partition 44: 55.5+-0.3/44.8+-0.6/46.2+-0.4 (n=3) | minus local: mean -0.5 [-1.9,+1.0] 1/3 worst10 +0.6 [-3.3,+4.6] 2/3 worst25 +0.4 [-1.5,+2.3] 2/3
+   Fine-tuning  partition 45: 52.4+-0.3/34.9+-0.5/40.0+-0.5 (n=3) | minus local: mean -0.5 [-0.9,-0.1] 0/3 worst10 +2.2 [-2.6,+6.9] 3/3 worst25 +0.7 [-0.4,+1.9] 3/3
+   Fine-tuning  partition 46: 52.7+-0.3/30.0+-1.4/36.4+-1.2 (n=3) | minus local: mean -0.8 [-1.3,-0.3] 0/3 worst10 -3.4 [-12.6,+5.9] 0/3 worst25 -2.3 [-6.6,+2.1] 0/3
+   Fine-tuning  partition 47: 55.5+-0.4/39.6+-1.3/41.9+-0.5 (n=3) | minus local: mean -0.4 [-1.7,+0.8] 0/3 worst10 +1.6 [-8.6,+11.7] 2/3 worst25 +0.1 [-3.6,+3.9] 1/3
+   Fine-tuning  partition 48: 62.5+-0.2/43.4+-2.4/47.9+-0.7 (n=3) | minus local: mean -0.1 [-1.2,+1.0] 2/3 worst10 +1.2 [-6.1,+8.5] 2/3 worst25 +0.4 [-1.9,+2.8] 2/3
+   Fine-tuning  over draws: mean -0.5 [-0.7,-0.3] 0/7 worst10 +0.5 [-1.3,+2.3] 5/7 worst25 -0.2 [-1.2,+0.8] 5/7
 -- rate check at eps 2 (seed 0; per rate: test mean/worst10 (val mean); pick = highest val mean, as in section O; draw 42 = the original grid)
    partition 42: local-only 0.05: 56.2/39.6 (val 55.8)  0.1: 56.4/38.5 (val 56.2)  0.2: 56.3/37.0 (val 56.1) => pick 0.1 | FedPer S1 0.1: 56.3/40.5 (val 55.9)  0.2: 57.3/37.7 (val 57.0)  0.4: 56.6/37.9 (val 56.0) => pick 0.2
       seed-0 FedPer minus local-only (test mean / worst10): at the draw-42 rates +0.9 / -0.8; at this draw's validation picks +0.9 / -0.8
