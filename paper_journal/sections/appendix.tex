@@ -1,7 +1,7 @@
 % Appendices. Numbers: Appendices A-C reuse the checked main-protocol tables and text of the course paper
 % (paper_build/journal/content.txt, results/summary_table.csv etc.); D = facts F, H, O, P and results/wp1_selection.csv;
 % E = facts P and Q (tail-selected comparison, Q53/Q53b); F = facts I, P and the run files (query counts checked
-% over all 1,307 runs); G = facts P and env.txt.
+% over all 1,429 runs); G = facts P and env.txt.
 
 \section{The untuned main protocol}
 \label{app:main}
@@ -440,11 +440,11 @@ weakest clients, so a single seed's validation value is a noisy criterion.
 Opacus' Rényi-DP accountant, and $\sigma$ is calibrated by bisection on Equation~\ref{eq:rdp}; unit tests check that
 the calibrated $\sigma$ meets the target and that loss reports raise it.
 
-\paragraph{Query counting.} Every run records how many gradient and loss queries each client answered. In all 1{,}307
-runs every client answered the same number of queries. In 969 runs this number equals the schedule used to calibrate
-$\sigma$; in the other 338, which are DP-FedAvg runs that also produce the fine-tuned models, the extra queries are
-exactly the fine-tuning branch, so each deployed model uses the calibrated number of private steps. Across the 902
-private runs with noise, the spent $\eps$ never exceeded its target and was at most 0.0012 below it.
+\paragraph{Query counting.} Every run records how many gradient and loss queries each client answered. In all 1{,}429
+runs every client answered the same number of queries. In 1{,}073 runs this number equals the schedule used to
+calibrate $\sigma$; in the other 356, which are DP-FedAvg runs that also produce the fine-tuned models, the extra
+queries are exactly the fine-tuning branch, so each deployed model uses the calibrated number of private steps. Across
+the 980 private runs with noise, the spent $\eps$ never exceeded its target and was at most 0.0012 below it.
 
 \paragraph{Other checks.} MR-MTL with $\lambda=0$ reproduces local-only training exactly; the clipping-only control
 clips and samples as DP-SGD does, with $\sigma=0$; and the clipping diagnostic below only measures, leaving the trained
@@ -483,14 +483,14 @@ ACSIncome & Local only, main                       & 0.45 (0.11--0.61) & 1.9 (1.
 \section{Compute and reproducibility}
 \label{app:compute}
 
-All 1{,}307 runs finished. Together they took 129.1 hours on one laptop GPU (NVIDIA GeForce GTX 1650, 4\,GB) under
-Windows: 120.0 hours for CIFAR-10, 8.8 hours for ACSIncome and 0.4 hours for Adult. A tuned CIFAR-10 run took 6.4
+All 1{,}429 runs finished. Together they took 148.9 hours on one laptop GPU (NVIDIA GeForce GTX 1650, 4\,GB) under
+Windows: 139.8 hours for CIFAR-10, 8.8 hours for ACSIncome and 0.4 hours for Adult. A tuned CIFAR-10 run took 6.4
 to 14.0 minutes on average, except IFCA with 20 clusters (33.0 minutes). The software is Python 3.12.10, PyTorch
 2.11.0 (CUDA 12.8), Opacus 1.6.0, NumPy 2.5.2, SciPy 1.18.1 and pandas 3.0.6. Each run writes one file with its
 configuration, privacy accounting (target and spent $\eps$, $\sigma$, scheduled and observed queries) and per-client
 results; scripts regenerate every number, table and figure in this paper from these files, and a unit-test suite on
 synthetic data covers the checks of Appendix~\ref{app:checks}. ACSIncome is the 2018 release of
-\tcite{Ding et al.}{ding2021retiring}.
+\tcite{Ding et al.}{ding2021retiring}, as distributed on OpenML (data set 43136).
 
 \section{Additional figures}
 \label{app:extra}

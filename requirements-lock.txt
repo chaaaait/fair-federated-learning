@@ -47,6 +47,7 @@ pathspec==1.1.1
 pillow==12.3.0
 prompt_toolkit==3.0.53
 protobuf==6.33.6
+pyarrow==26.0.1
 pycparser==3.11
 pycryptodome==3.24.1
 pydantic==2.14.1

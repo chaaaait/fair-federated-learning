@@ -58,7 +58,8 @@ near-balanced labels, a single global model beats local-only training at $\eps=2
 tried. On ACSIncome, where states hold thousands to hundreds of thousands of records, DP at $\eps=2$ costs at most
 0.6\pts\ and every federated mechanism is level with or slightly ahead of local-only training.
 \item \textbf{At $\eps\le 8$, a likelihood-ratio attack finds no leakage from any mechanism}
-(Section~\ref{sec:lira}); without DP, local-only models leak most.
+(Section~\ref{sec:lira}); without DP, local-only models leak most, and the attack is strong once models fit their
+data closely (AUC 0.806 against local-only models trained for 200 rounds).
 \end{enumerate}
 
 For practitioners, the lesson is to compare any federated mechanism with a DP model trained on the silo's own data,
@@ -69,4 +70,5 @@ FedPer raises the weakest clients; at the final settings this gain is gone (Sect
 Section~\ref{sec:related} reviews related work and Section~\ref{sec:setup} describes the protocol.
 Section~\ref{sec:results} reports the results, Section~\ref{sec:discussion} discusses them,
 Section~\ref{sec:limitations} states the limitations and Section~\ref{sec:conclusion} concludes. The appendices hold
-the untuned protocol, q-FFL, the Adult data, the tuning grids, the implementation checks and the compute.
+the untuned protocol, q-FFL, the Adult data, the tuning grids, the comparison with settings selected for the weakest
+clients, the implementation checks and the compute.

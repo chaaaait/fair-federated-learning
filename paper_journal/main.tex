@@ -54,7 +54,8 @@ clipping (at most 1.7), although clipping looks dominant at a fixed rate. Third,
 clients without raising the weakest, even when settings are selected for them, and neither client size nor label
 mix predicts who gains. With near-balanced
 labels a single global model beats local-only training, and on the large ACSIncome silos DP at $\eps=2$ costs at
-most 0.6 points. A likelihood-ratio membership-inference attack finds no leakage at $\eps\le8$.
+most 0.6 points. A likelihood-ratio membership-inference attack finds no leakage at $\eps\le8$, although it detects
+membership clearly in non-private local models trained for longer (AUC 0.806).
 \end{abstract}
 
 \input{sections/1_introduction}
@@ -64,7 +65,8 @@ most 0.6 points. A likelihood-ratio membership-inference attack finds no leakage
 \input{sections/5_discussion}
 
 \section*{Statements}
-\noindent\textbf{Data and code.} CIFAR-10 and ACSIncome are public and are downloaded by our scripts. The code, the
+\noindent\textbf{Data and code.} CIFAR-10 and ACSIncome are public: our scripts download CIFAR-10, and ACSIncome is
+the OpenML release (data set 43136). The code, the
 result file of every run (one JSON file per run) and the scripts that produce every number, table and figure will be
 released; for review they are provided as an anonymised archive.\\[2pt]
 \textbf{Ethics.} We use only public, de-identified data. ACSIncome contains personal attributes (we use sex as the

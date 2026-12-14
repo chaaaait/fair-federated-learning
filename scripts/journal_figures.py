@@ -10,6 +10,10 @@ by colour (FedPer's green and fine-tuning's orange are hard to tell apart for pr
 
 wp3_map: mechanism minus local-only training over label skew x number of clients (figures.fig_wp3_map), with the
 global model (FedAvg / DP-FedAvg at the main settings) as a third row.
+
+sync_frequency: accuracy against local steps per round S at eps 2, clipping only and no DP (figures.fig_sync; reads
+results/summary_aux.csv and summary_table.csv from aggregate.py). The appendix figures come from figures.py
+(paper/figures).
 """
 from __future__ import annotations
 
@@ -70,6 +74,8 @@ def main():
     fig_who_gains()
     # WP3 map with the global model as a third row (results/wp3_map.csv; journal_facts.py sections E and P)
     F.fig_wp3_map(views=(("fedper", "FedPer"), ("finetune", "Fine-tuning"), ("fedavg", "Global model")))
+    # Accuracy against the synchronisation interval S (Section 4.4)
+    F.fig_sync(2.0)
 
 
 if __name__ == "__main__":

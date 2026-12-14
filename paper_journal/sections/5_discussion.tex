@@ -135,8 +135,9 @@ fairness across clients and, on ACSIncome, between sexes, and we did not test me
 clients \pcite{mohri2019agnostic} beyond q-FFL at the main protocol (Appendix~\ref{app:qffl}).
 
 \paragraph{Leakage audit.} LiRA attacked the main protocol's 40-round models with 8 to 16 target models per
-setting. It shows that the implementation protects records, but we did not attack the tuned models or derive
-empirical lower bounds on $\eps$ \pcite{jagielski2020auditing,steinke2023auditing}.
+setting, and non-private models trained for 200 rounds, against which it is strong. It shows that the implementation
+protects records, but we did not attack the tuned models or DP models trained for longer, or derive empirical lower
+bounds on $\eps$ \pcite{jagielski2020auditing,steinke2023auditing}.
 
 \section{Conclusion}
 \label{sec:conclusion}

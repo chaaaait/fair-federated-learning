@@ -369,15 +369,18 @@ the gap between the sexes: the pooled demographic-parity gap at $\eps=2$ is 18.5
 A loss-threshold attack found no leakage under DP (Appendix~\ref{app:main}), but it is a weak attack. We therefore
 ran the likelihood-ratio attack (LiRA) of \tcite{Carlini et al.}{carlini2022membership} in its online form. For each
 setting we trained several models in which every record of every client joins training with probability one half
-(8 models at $\eps\in\{2,8\}$ and 16 without DP; seed 0, main protocol). Each model is attacked once, with the
-others as shadow models (leave-one-out, global variances), over about 53{,}000 records. Table~\ref{tab:lira} reports
+(8 models at $\eps\in\{2,8\}$ and 16 without DP; seed 0, main protocol). To check that the attack has power, we also
+trained 16 local-only and 16 FedPer models without DP for 200 rounds instead of 40. Each model is attacked once, with
+the others as shadow models (leave-one-out, global variances), on every training and test record that is in at least
+one shadow model and out of at least one: 53{,}194 records with 8 models and 53{,}997 with 16. Table~\ref{tab:lira} reports
 the area under the ROC curve (AUC) and the true-positive rate at a 1\% false-positive rate (TPR@1\%), the measure
 \tcite{Carlini et al.}{carlini2022membership} recommend; a blind guess gives 0.500 and 0.010.
 
 \begin{table}[t]
 \centering\small
 \caption{LiRA on CIFAR-10 (main protocol, seed 0): AUC (mean $\pm$ SD over attacked models) and true-positive rate at
-1\% false-positive rate (TPR@1\%). A blind guess gives 0.500 and 0.010.}
+1\% false-positive rate (TPR@1\%). A blind guess gives 0.500 and 0.010. The rows marked 200 rounds train five times
+longer, without DP.}
 \label{tab:lira}
 \resizebox{\textwidth}{!}{\begin{tabular}{lcccccc}
 \toprule
@@ -389,6 +392,9 @@ DP-FedAvg (global) & $0.504 \pm 0.002$ & 0.010 & $0.500 \pm 0.002$ & 0.010 & $0.
 Fine-tuning        & $0.503 \pm 0.003$ & 0.011 & $0.502 \pm 0.003$ & 0.010 & $0.501 \pm 0.001$ & 0.010 \\
 Local only         & $0.525 \pm 0.003$ & 0.014 & $0.502 \pm 0.001$ & 0.010 & $0.500 \pm 0.001$ & 0.010 \\
 FedPer             & $0.510 \pm 0.003$ & 0.012 & $0.500 \pm 0.001$ & 0.009 & $0.501 \pm 0.002$ & 0.010 \\
+\midrule
+Local only, 200 rounds & $0.806 \pm 0.010$ & 0.193 & -- & -- & -- & -- \\
+FedPer, 200 rounds     & $0.539 \pm 0.003$ & 0.020 & -- & -- & -- & -- \\
 \bottomrule
 \end{tabular}}
 \end{table}
@@ -398,11 +404,13 @@ At $\eps\le8$, LiRA does no better than a blind guess against any mechanism (AUC
 0.010). Without DP it orders the mechanisms as the loss attack does: local-only models leak most (AUC 0.525, TPR@1\%
 0.014, 1.4 times the blind rate), then FedPer (0.510), with the global and fine-tuned models close to chance (0.504
 and 0.503). The leakage without DP is small because the models train for only 40 rounds and fit their training data
-loosely; after 200 rounds the loss attack found much more (AUC 0.660 against local-only models,
-Appendix~\ref{app:main}). DP at $\eps\le8$ removes the measurable leakage for every mechanism, so on this evidence
-the choice between mechanisms does not change the empirical privacy. The attack has little power against our
-40-round models even without DP, so the audit confirms that the implementation protects records but does not bound
-$\eps$ tightly.
+loosely. Trained for 200 rounds, local-only models leak heavily: LiRA reaches AUC 0.806 and TPR@1\% 0.193, 19 times
+the blind rate, and 0.072 at a 0.1\% false-positive rate (the loss attack reaches AUC 0.660 against such models,
+Appendix~\ref{app:main}). So the attack has power against models that fit their data closely. FedPer models trained
+as long leak far less (AUC 0.539, TPR@1\% 0.020), presumably because each client fits only the head to its own
+records, while the shared body is averaged over all clients. DP at $\eps\le8$ removes the measurable leakage of the
+40-round models for every mechanism, so on this evidence the choice between mechanisms does not change the empirical
+privacy. We did not attack DP models trained for 200 rounds, and the audit does not bound $\eps$ tightly.
 
 % ---------------------------------------------------------------------------------------------------------------
 \subsection{What the tuned settings cost}

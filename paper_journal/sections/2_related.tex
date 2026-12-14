@@ -10,7 +10,8 @@ privacy loss is tracked with Rényi DP \pcite{mironov2017renyi} and converted to
 \pcite{balle2020hypothesis}. In FL, DP can protect a whole client or a single record. Client-level DP needs many
 clients per round to be useful \pcite{kairouz2021advances}, so cross-silo work protects records: each silo applies
 DP to its own contributions and trusts neither the server nor the other silos
-\pcite{liu2022privacy,lowy2023private}. Because each silo adds its own noise, the averaged update carries more noise
+\pcite{liu2022privacy,lowy2023private}. Record-level DP has also been extended to give each record its own privacy
+requirement \pcite{liu2024crosssilo}. Because each silo adds its own noise, the averaged update carries more noise
 than central DP-SGD on the pooled data would. Secure aggregation \pcite{bonawitz2017practical} with distributed noise
 \pcite{kairouz2021distributed} can close this gap, at the price of trusting the aggregation protocol; we study the
 per-silo setting and return to this point in Section~\ref{sec:disc-noise}.
@@ -23,14 +24,17 @@ client fine-tunes; a meta-learned starting point that each client adapts in a fe
 \pcite{arivazhagan2019federated,collins2021exploiting}; or personal models pulled towards a global or mean model
 (Ditto, MR-MTL) \pcite{li2021ditto,liu2022privacy}. \tcite{Pillutla et al.}{pillutla2022federated} show that
 personalising a small part of the model gives most of the benefit of full personalisation. pFL-Bench
-\pcite{chen2022pflbench} compares more than 20 methods under one protocol, with fairness and cost metrics, but
-without DP.
+\pcite{chen2022pflbench} compares more than 20 methods under one protocol, with fairness and cost metrics, and tries
+DP only in a preliminary example (FedAvg and Ditto on one dataset). The Motley benchmark \pcite{wu2022motley}
+includes local training as a baseline, noting that it may be competitive when clients have enough local data.
+Whether an agent gains from federating at all has also been analysed game-theoretically: federating lowers the
+variance of its model's error but raises the bias when the agents' distributions differ \pcite{donahue2021model}.
 
 \paragraph{Personalisation under DP.}
 \tcite{Bietti et al.}{bietti2022personalization} show that personalisation improves privacy--accuracy trade-offs, and
 \tcite{Shen et al.}{shen2023share} that sharing only a representation, while the personal heads stay private,
 improves the trade-off over sharing the whole model. \tcite{Liu et al.}{liu2022privacy} compare local training,
-FedAvg, fine-tuning, clustering and MR-MTL in cross-silo FL under record-level DP; they find that stronger privacy
+FedAvg, fine-tuning, Ditto, Mocha, clustering (IFCA) and MR-MTL in cross-silo FL under record-level DP; they find that stronger privacy
 gives silos more reason to federate and that MR-MTL is a strong baseline, and they report accuracy averaged over
 clients. DP and heterogeneity interact: the bias that clipping introduces depends on how the clients' updates are
 distributed \pcite{zhang2022understanding}; DP noise makes clustered FL assign clients to the wrong cluster
